@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Session Summary{% endblock %}
+{% block content %}
+<section class="panel">
+  <h2>Session {{ session.id }}</h2>
+  <p><strong>Title:</strong> {{ session.title or 'Untitled' }}</p>
+  <p><strong>Pending:</strong> {{ summary.pending_count }}</p>
+  <p><strong>Answered:</strong> {{ summary.completed_count }}</p>
+  <p><strong>Total:</strong> {{ summary.answer_count }}</p>
+</section>
+{% endblock %}

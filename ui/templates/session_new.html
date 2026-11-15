@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Session Created{% endblock %}
+{% block content %}
+<section class="panel">
+  <h2>Session created</h2>
+  {% if session_id %}
+    <p>Session id: <strong>{{ session_id }}</strong></p>
+    <p>Questions saved: <strong>{{ result.question_count }}</strong></p>
+    <a href="/sessions/{{ session_id }}/summary">Open summary</a>
+  {% else %}
+    <p>No session created yet.</p>
+  {% endif %}
+</section>
+{% endblock %}

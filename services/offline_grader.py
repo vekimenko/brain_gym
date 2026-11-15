@@ -2,6 +2,9 @@ from __future__ import annotations
 
 import re
 from typing import Any
+import warnings
+
+warnings.simplefilter('ignore')
 
 try:
     from sentence_transformers import SentenceTransformer, util
@@ -79,6 +82,8 @@ def _local_semantic_similarity(ideal: str, answer: str) -> float:
 
 
 def grade_answer_local(question: str, ideal_answer: str, answer: str, key_points: list[str] | None = None) -> dict[str, Any]:
+    print("Grade Answer Local")
+    ideal_answer = ideal_answer or ""
     answer_text = (answer or "").strip()
     if not answer_text:
         missed = _split_key_points(ideal_answer) or ([ideal_answer.strip()] if ideal_answer.strip() else [])
@@ -111,6 +116,7 @@ def grade_answer_local(question: str, ideal_answer: str, answer: str, key_points
         else:
             scores = [_token_overlap_score(point, answer_text) for point in points]
     else:
+        print("SentenceTransformer or util is not available.")
         scores = [_token_overlap_score(point, answer_text) for point in points]
 
     matched = [point for point, score in zip(points, scores) if score >= 0.55]

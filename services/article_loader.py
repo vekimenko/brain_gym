@@ -4,6 +4,7 @@ import re
 from typing import Any
 
 import requests
+from app.config import get_txt_path
 
 try:
     import trafilatura  # type: ignore
@@ -35,7 +36,8 @@ def fetch_youtube_transcript(url: str) -> tuple[str, str]:
         raise RuntimeError("youtube-transcript-api is required for YouTube mode") from exc
 
     api = YouTubeTranscriptApi()
-    fetched = api.fetch(video_id)
+    # fetched = api.fetch(video_id)
+    fetched = api.fetch(video_id, languages=["ru"])
     text = " ".join(snippet.text for snippet in fetched)
     try:
         title = (
@@ -64,3 +66,9 @@ def load_article_from_args(args: Any) -> tuple[str, str, str, str | None]:
     if getattr(args, "text", None):
         return args.text, "text", "pasted text", None
     raise ValueError("No article input provided")
+
+
+def write_to_txt(file, content):
+    txt_path = get_txt_path()
+    with open(f"{txt_path}/{file}", "w", encoding="utf-8") as handle:
+        handle.write(content)

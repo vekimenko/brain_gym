@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Brain Gym Home{% endblock %}
+{% block content %}
+<section class="panel">
+  <h1>Brain Gym</h1>
+  <p>Generate a question bank, answer later, and keep improving on weak points.</p>
+  <form action="/sessions/new" method="post">
+    <div class="grid">
+      <label>URL<input type="text" name="url" placeholder="https://example.com/article" /></label>
+      <label>YouTube<input type="text" name="youtube" placeholder="https://youtube.com/watch?v=..." /></label>
+      <label>File<input type="text" name="file" placeholder="article.txt" /></label>
+      <label>Text<textarea name="text" rows="6" placeholder="Paste article text here..."></textarea></label>
+      <label>Questions per round<input type="number" name="questions" value="5" min="1" max="20" /></label>
+      <label class="checkbox-row"><input type="checkbox" name="offline_grading" value="true" /> Use offline grading</label>
+    </div>
+    <button type="submit">Start session</button>
+  </form>
+</section>
+{% endblock %}

@@ -3,10 +3,15 @@ from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DB_PATH = PROJECT_ROOT / "reading_sessions.db"
+TXT_PATH = PROJECT_ROOT / "txt"
 
 
 def get_db_path() -> str:
     return str(DB_PATH)
+
+
+def get_txt_path() -> str:
+    return str(TXT_PATH)
 
 
 def load_env() -> None:

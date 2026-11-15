@@ -134,6 +134,7 @@ def article_evidence_for_question(article: str, question: str) -> str:
 
 
 def judge_answer(client: Any, model: str, article: str, question: str, ideal_answer: str, answer: str) -> dict[str, Any]:
+    print("Judge answer (LLM)")
     evidence = article_evidence_for_question(article, question)
     prompt = (
         "ARTICLE EVIDENCE:\n"

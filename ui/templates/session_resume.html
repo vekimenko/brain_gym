@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Resume Session{% endblock %}
+{% block content %}
+<section class="panel">
+  <h2>Resume a session</h2>
+  {% if sessions %}
+    <ul class="session-list">
+      {% for row in sessions %}
+        <li>
+          <a href="{{ row.continue_url }}">Session {{ row.id }}</a>
+          <span>{{ row.title or row.source_type }}</span>
+          <small>({{ row.status }})</small>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p>No saved sessions yet.</p>
+  {% endif %}
+</section>
+{% endblock %}

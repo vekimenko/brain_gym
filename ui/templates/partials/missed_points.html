@@ -1,0 +1,10 @@
+{% if missed_points %}
+<div class="missed-points">
+  <h4>Missed points</h4>
+  <ul>
+    {% for point in missed_points %}
+      <li>{{ point }}</li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}

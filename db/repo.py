@@ -119,6 +119,15 @@ class Repo:
         conn.close()
         return row
 
+    def get_first_pending_question(self, session_id: int):
+        conn = self.connect()
+        row = conn.execute(
+            "SELECT * FROM questions WHERE session_id = ? AND status = 'pending' ORDER BY question_index ASC LIMIT 1",
+            (session_id,),
+        ).fetchone()
+        conn.close()
+        return row
+
     def get_session_by_id(self, session_id: int):
         conn = self.connect()
         row = conn.execute("SELECT * FROM sessions WHERE id = ?", (session_id,)).fetchone()

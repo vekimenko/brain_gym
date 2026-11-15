@@ -1,0 +1,51 @@
+from __future__ import annotations
+
+import json
+
+from fastapi import APIRouter, Form, HTTPException, Request
+from fastapi.responses import RedirectResponse
+
+from db.repo import Repo
+from ui.deps import render_template
+from ui.services.ui_session_service import answer_question
+
+router = APIRouter(prefix="/sessions", tags=["questions"])
+
+
+@router.get("/{session_id}/questions/{question_id}")
+async def question_view(request: Request, session_id: int, question_id: int):
+    repo = Repo()
+    session = repo.get_session_by_id(session_id)
+    if session is None:
+        raise HTTPException(status_code=404, detail="Session not found")
+    question = repo.get_question_by_id(question_id)
+    if question is None or question["session_id"] != session_id:
+        raise HTTPException(status_code=404, detail="Question not found")
+    return render_template(request, "question.html", session=session, question=dict(question), qid=question_id)
+
+
+@router.post("/{session_id}/questions/{question_id}/answer")
+async def answer_question_view(request: Request, session_id: int, question_id: int, answer: str = Form(...)):
+    repo = Repo()
+    question = repo.get_question_by_id(question_id)
+    if question is None or question["session_id"] != session_id:
+        raise HTTPException(status_code=404, detail="Question not found")
+
+    session = repo.get_session_by_id(session_id)
+    if session is None:
+        raise HTTPException(status_code=404, detail="Session not found")
+
+    config = session["config_json"] or "{}"
+    offline_grading = False
+    try:
+        offline_grading = bool(json.loads(config).get("offline_grading", False))
+    except Exception:
+        offline_grading = False
+
+    result = answer_question(repo, question_id, answer, offline_grading=offline_grading, article=session["article_text"])
+    if result["status"] == "answered":
+        next_question = repo.get_first_pending_question(session_id)
+        if next_question:
+            return RedirectResponse(f"/sessions/{session_id}/questions/{next_question['id']}", status_code=303)
+        return RedirectResponse(f"/sessions/{session_id}/summary", status_code=303)
+    return RedirectResponse(f"/sessions/{session_id}/summary", status_code=303)
