@@ -2,13 +2,24 @@
 {% block title %}Question{% endblock %}
 {% block content %}
 <section class="panel">
-  <h2>Question {{ question.question_index }}</h2>
-  <p><strong>Level:</strong> {{ question.level }}</p>
-  <p>{{ question.question_text }}</p>
+  <div class="question-header">
+    <h2>Question {{ question.question_index }}</h2>
+    <span class="pill">{{ question.level }}</span>
+  </div>
+  <p class="question-copy">{{ question.question_text }}</p>
 
-  <form method="post" action="/sessions/{{ session.id }}/questions/{{ question.id }}/answer">
+  <form method="post" action="/sessions/{{ session.id }}/questions/{{ question.id }}/answer" hx-post="/sessions/{{ session.id }}/questions/{{ question.id }}/answer" hx-target="#result-panel" hx-swap="innerHTML">
     <textarea name="answer" rows="6" placeholder="Type your answer here..."></textarea>
-    <button type="submit">Submit answer</button>
+    <div class="form-actions">
+      <button type="submit">Submit answer</button>
+      <a class="secondary-link" href="/sessions/{{ session.id }}/summary">Skip to summary</a>
+    </div>
   </form>
+
+  <div id="result-panel" class="result-panel">
+    {% if question.status == 'answered' %}
+      {% include 'partials/score_card.html' %}
+    {% endif %}
+  </div>
 </section>
 {% endblock %}

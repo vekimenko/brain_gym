@@ -6,10 +6,11 @@ Build a modular active-reading application that supports:
 - offline question-bank mode
 - review mode for weak points
 - spaced repetition and adaptive scheduling
-- optional web/desktop frontend in a later phase
+- optional web/desktop frontend
 - offline grading for saved question banks without requiring external API access
+- a lightweight FastAPI + HTMX layer that keeps the Python backend as the real source of truth
 
-The product must be SQLite-first, LLM-assisted, and structured so each workflow can be tested independently.
+The product must be SQLite-first, LLM-assisted, and structured so each workflow can be tested independently. The current implementation already supports the offline grading path and a thin browser-based session loop.
 
 ## 2. Delivery principles
 - Keep the LLM logic isolated from the app flow.
@@ -17,6 +18,7 @@ The product must be SQLite-first, LLM-assisted, and structured so each workflow 
 - Use SQLite as the source of truth for progress and review state.
 - Prefer iterative delivery: core live flow first, then offline, then review/repetition, then UI.
 - Design every module to support future extension without a rewrite.
+- Keep the web UI thin and server-rendered; do not duplicate core study logic in JavaScript.
 
 ## 3. Target file and module structure
 

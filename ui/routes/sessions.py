@@ -44,13 +44,19 @@ async def resume_sessions(request: Request):
     sessions = []
     for row in rows:
         first_pending = repo.get_first_pending_question(row["id"])
+        total_questions = len(repo.list_session_questions(row["id"]))
+        answered = sum(1 for q in repo.list_session_questions(row["id"]) if q["status"] == "answered")
+        status = "complete" if total_questions and answered == total_questions else "in_progress"
         sessions.append(
             {
                 "id": row["id"],
-                "title": row["title"],
+                "title": row["title"] or row["source_type"].title(),
                 "source_type": row["source_type"],
-                "status": row["status"],
+                "status": status,
+                "pending_count": sum(1 for q in repo.list_session_questions(row["id"]) if q["status"] == "pending"),
+                "answered_count": answered,
                 "continue_url": f"/sessions/{row['id']}/questions/{first_pending['id']}" if first_pending else f"/sessions/{row['id']}/summary",
+                "button_label": "Continue" if first_pending else "Review summary",
             }
         )
     return render_template(request, "session_resume.html", sessions=sessions)

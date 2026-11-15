@@ -128,6 +128,15 @@ class Repo:
         conn.close()
         return row
 
+    def get_question_latest_grade(self, question_id: int):
+        conn = self.connect()
+        row = conn.execute(
+            "SELECT * FROM grades WHERE question_id = ? ORDER BY id DESC LIMIT 1",
+            (question_id,),
+        ).fetchone()
+        conn.close()
+        return row
+
     def get_session_by_id(self, session_id: int):
         conn = self.connect()
         row = conn.execute("SELECT * FROM sessions WHERE id = ?", (session_id,)).fetchone()

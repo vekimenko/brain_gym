@@ -6,10 +6,14 @@
   {% if sessions %}
     <ul class="session-list">
       {% for row in sessions %}
-        <li>
-          <a href="{{ row.continue_url }}">Session {{ row.id }}</a>
-          <span>{{ row.title or row.source_type }}</span>
-          <small>({{ row.status }})</small>
+        <li class="session-row">
+          <div>
+            <strong>Session {{ row.id }}</strong>
+            <div>{{ row.title }}</div>
+            <small>{{ row.source_type }} · {{ row.answered_count }} answered · {{ row.pending_count }} pending</small>
+          </div>
+          <div class="session-status {{ row.status }}">{{ row.status }}</div>
+          <a class="action-link" href="{{ row.continue_url }}">{{ row.button_label }}</a>
         </li>
       {% endfor %}
     </ul>

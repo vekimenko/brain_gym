@@ -42,12 +42,34 @@ def create_session_from_form(repo: Repo, form: dict[str, Any], offline_grading: 
 def get_session_summary(repo: Repo, session_id: int) -> dict[str, Any]:
     session = repo.get_session_by_id(session_id)
     questions = repo.list_session_questions(session_id)
+    answered = [q for q in questions if q["status"] == "answered"]
+    grade_rows = []
+    for q in answered:
+        grade = repo.get_question_latest_grade(q["id"])
+        if grade is not None:
+            grade_rows.append({
+                "question_id": q["id"],
+                "question_text": q["question_text"],
+                "level": q["level"],
+                "overall_score": grade["overall_score"],
+                "missed_points": json.loads(grade["missed_points"] or "[]"),
+            })
+    avg_score = 0.0
+    if grade_rows:
+        avg_score = sum(float(item["overall_score"] or 0) for item in grade_rows) / len(grade_rows)
+    weak_points: list[str] = []
+    for item in grade_rows:
+        weak_points.extend(item["missed_points"])
     return {
         "session": session,
         "questions": questions,
         "pending_count": sum(1 for q in questions if q["status"] == "pending"),
         "completed_count": sum(1 for q in questions if q["status"] == "answered"),
         "answer_count": len(questions),
+        "average_score": round(avg_score, 2),
+        "grades": grade_rows,
+        "weak_points": weak_points[:10],
+        "review_ready": len(grade_rows) > 0,
     }
 
 

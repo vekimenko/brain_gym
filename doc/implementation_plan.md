@@ -96,7 +96,8 @@ SQLite tables and schema to support:
 - Spaced repetition: schedule reviews at progressive intervals
 - Multimodal source support: article text + notes + transcript context
 - Personalization: user goals, subject areas, question preferences
-- Web or desktop frontend
+- A FastAPI + HTMX frontend layer that sits on top of the Python backend without duplicating business logic
+- Optional desktop frontend later if product demands richer client-side interactions
 
 ## Phase plan
 
@@ -218,6 +219,36 @@ Outputs:
 - Spaced repetition mode
 
 ### Phase 6 — Analytics and personalization
+Goals:
+- Turn the saved session history into actionable learning analytics and weak-point summaries.
+
+Steps:
+1. Aggregate question-level grade metrics for each session.
+2. Surface average score, weak-point lists, and answer count in the UI.
+3. Track concepts that recur as misses across sessions.
+4. Prioritize follow-up review items by frequency and recency.
+5. Prepare a review queue for future scheduler integration.
+
+Outputs:
+- Session summary analytics that work in the browser
+- Better weak-point recommendations for resumed or completed sessions
+- Clean path into a richer personal learning dashboard
+
+### Phase 7 — Web UI refinement and product polish
+Goals:
+- Make the server-rendered UI feel complete and coherent while preserving the backend architecture.
+
+Steps:
+1. Keep the FastAPI + HTMX app as the default UI for now.
+2. Add inline score cards and smoother question transitions.
+3. Improve resume-state labels and summary views for active/incomplete sessions.
+4. Keep the backend as the source of truth for grading and persistence.
+5. Only expand to a heavier frontend if the product requires richer client-side interactions.
+
+Outputs:
+- A lightweight, maintainable UI layer
+- Better user confidence in the actual study loop
+- A clean upgrade path to a more advanced frontend later without a rewrite
 Goals:
 - Turn user performance into actionable recommendations
 

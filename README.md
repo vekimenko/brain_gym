@@ -69,6 +69,20 @@ Example:
 uv run python brain_gym_app.py --mode review --session-id 12
 ```
 
+### Web UI (FastAPI + HTMX)
+The project includes a lightweight browser UI built on top of the same backend and SQLite persistence as the CLI:
+
+```bash
+uv run uvicorn ui.main:app --reload
+```
+
+Then open:
+- `http://localhost:8000/` to create a new session
+- `http://localhost:8000/sessions/resume` to continue an in-progress session
+- `http://localhost:8000/sessions/{session_id}/summary` to review analytics
+
+The UI is intentionally thin: it invokes the existing backend services rather than duplicating the study logic in JavaScript.
+
 ### Mixed mode
 A future-mode option that allows the user to generate one bank and then choose whether to practice live, offline, or review weak points.
 
@@ -158,14 +172,16 @@ Implemented:
 - offline workflow
 - resumable offline sessions
 - optional local offline grading via sentence-transformers
-- shared grading utilities and time-aware question persistence
+- saved `key_points` metadata for local grading
+- FastAPI + HTMX browser UI for session creation, resume, and summary review
+- inline score feedback and improved resume / summary UX
 
 Planned next:
 - review-mode weak-point targeting
 - spaced repetition scheduling
-- analytics and summaries
+- stronger weak-point queue generation from offline misses
 - mixed-mode launch flow
-- optional web or desktop UI
+- additional browser polish for multi-question batch transitions and richer analytics
 
 ## Notes on the science
 

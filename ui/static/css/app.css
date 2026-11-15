@@ -9,4 +9,19 @@ input, textarea, button { padding: .7rem; border-radius: 8px; border: 1px solid 
 button { background: #1c7c54; color: white; border: none; cursor: pointer; }
 .checkbox-row { flex-direction: row !important; align-items: center; }
 .session-list { list-style: none; padding-left: 0; }
-.session-list li { display: flex; justify-content: space-between; border-bottom: 1px solid #eef1f6; padding: .75rem 0; }
+.session-list li { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #eef1f6; padding: .75rem 0; gap: 1rem; }
+.session-row { display: flex; justify-content: space-between; align-items: center; width: 100%; }
+.session-status { padding: .35rem .7rem; border-radius: 999px; font-size: .75rem; text-transform: uppercase; font-weight: 700; }
+.session-status.in_progress { background: #fff7d6; color: #8a6a00; }
+.session-status.complete { background: #dff6ea; color: #187a49; }
+.action-link { color: #123d63; text-decoration: none; font-weight: 700; }
+.summary-grid { display: grid; grid-template-columns: 1.2fr .8fr; gap: 2rem; }
+.summary-card { background: #f8fafc; border-radius: 12px; padding: 1rem; }
+.grade-list { list-style: none; padding-left: 0; margin: 0; }
+.grade-list li { display: flex; justify-content: space-between; border-bottom: 1px solid #eef1f6; padding: .7rem 0; }
+.question-header { display: flex; justify-content: space-between; align-items: center; }
+.pill { background: #ebf4ff; color: #214c8d; border-radius: 999px; padding: .3rem .75rem; font-weight: 700; text-transform: uppercase; font-size: .7rem; }
+.question-copy { font-size: 1.05rem; line-height: 1.7; margin: 1rem 0 1.5rem; }
+.form-actions { display: flex; align-items: center; gap: 1rem; margin-top: 1rem; }
+.secondary-link { color: #3c5d7a; text-decoration: none; }
+.result-panel { margin-top: 1.5rem; }
