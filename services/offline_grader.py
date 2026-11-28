@@ -21,6 +21,17 @@ _STOPWORDS = {
     "over", "under", "through", "more", "most", "some", "such",
 }
 _MODEL = None
+_NEGATION_TERMS = {
+    "no", "not", "never", "neither", "nor", "without", "cannot", "can't",
+    "couldn't", "doesn't", "don't", "isn't", "wasn't", "weren't", "won't",
+}
+_OPPOSITE_PAIRS = (
+    ("increase", "decrease"), ("rise", "fall"), ("more", "less"),
+    ("higher", "lower"), ("up", "down"), ("gain", "loss"),
+    ("grow", "shrink"), ("expand", "contract"), ("improve", "worsen"),
+    ("success", "failure"), ("positive", "negative"), ("include", "exclude"),
+    ("reduce", "increase"), ("support", "oppose"),
+)
 
 
 def _get_model():
@@ -60,6 +71,42 @@ def _split_key_points(ideal_answer: str, max_points: int = 8) -> list[str]:
     if not cleaned:
         cleaned = [text]
     return cleaned[:max_points]
+
+
+def _detect_contradictions(ideal_answer: str, answer: str, points: list[str]) -> list[str]:
+    contradictions: list[str] = []
+    answer_tokens = set(re.findall(r"[a-z0-9]+", answer.lower()))
+
+    for point in points:
+        point_text = point.lower()
+        point_tokens = set(re.findall(r"[a-z0-9]+", point_text))
+        point_negated = bool(answer_tokens.intersection(_NEGATION_TERMS)) and bool(point_tokens.intersection(answer_tokens))
+
+        ideal_negated = bool(re.findall(r"\b(?:no|not|never|neither|nor|without|cannot|can't|doesn't|don't|isn't|wasn't|weren't)\b", point_text))
+        answer_has_negation = bool(answer_tokens.intersection(_NEGATION_TERMS))
+        if point_negated and ideal_negated != answer_has_negation:
+            overlap = len(point_tokens.intersection(answer_tokens)) / max(len(point_tokens), 1)
+            if overlap >= 0.25:
+                contradictions.append(f"Contradicts: {point}")
+
+        opposite_found = False
+        for left, right in _OPPOSITE_PAIRS:
+            if left in point_tokens and right in answer_tokens:
+                opposite_found = True
+            if right in point_tokens and left in answer_tokens:
+                opposite_found = True
+        if opposite_found:
+            contradictions.append(f"Uses an opposing term: {point}")
+
+        ideal_numbers = re.findall(r"\b\d+(?:\.\d+)?%?\b", point_text)
+        answer_numbers = re.findall(r"\b\d+(?:\.\d+)?%?\b", answer.lower())
+        if ideal_numbers:
+            shared_context = _token_overlap_score(point, answer)
+            conflicting_numbers = set(answer_numbers).difference(set(ideal_numbers))
+            if shared_context >= 0.25 and conflicting_numbers:
+                contradictions.append(f"Conflicts with stated fact: {point}")
+
+    return list(dict.fromkeys(contradictions))
 
 
 def _token_overlap_score(ideal: str, answer: str) -> float:
@@ -119,19 +166,38 @@ def grade_answer_local(question: str, ideal_answer: str, answer: str, key_points
         print("SentenceTransformer or util is not available.")
         scores = [_token_overlap_score(point, answer_text) for point in points]
 
-    matched = [point for point, score in zip(points, scores) if score >= 0.55]
-    missed = [point for point, score in zip(points, scores) if score < 0.55]
+    contradictions = _detect_contradictions(ideal_text, answer_text, points)
+    contradiction_points = {
+        point
+        for point in points
+        if any(strike.endswith(point) for strike in contradictions)
+    }
+
+    matched = [
+        point for point, score in zip(points, scores)
+        if score >= 0.55 and point not in contradiction_points
+    ]
+    missed = [
+        point for point, score in zip(points, scores)
+        if score < 0.55 or point in contradiction_points
+    ]
     coverage = len(matched) / len(points) if points else 1.0
     key_term = _token_overlap_score(ideal_text, answer_text)
 
-    overall = 0.55 * semantic + 0.35 * coverage + 0.10 * key_term
+    contradiction_penalty = min(0.25, 0.12 * len(contradictions))
+    overall = 0.55 * semantic + 0.35 * coverage + 0.10 * key_term - contradiction_penalty
     overall_5 = round(max(0.0, min(5.0, overall * 5.0)), 2)
-    correctness = round(max(0.0, min(5.0, semantic * 5.0)), 2)
+    correctness = round(max(0.0, min(5.0, (semantic - contradiction_penalty) * 5.0)), 2)
     completeness = round(max(0.0, min(5.0, coverage * 5.0)), 2)
     answer_words = max(1, len(answer_text.split()))
     clarity = round(max(0.0, min(5.0, 2.0 + (min(answer_words, 25) / 25.0) * 3.0)), 2)
 
-    if missed:
+    if contradictions:
+        feedback = f"Potential factual mismatch detected: {'; '.join(contradictions[:2])}"
+        if missed:
+            feedback += f" Missing or weak points: {'; '.join(missed[:2])}"
+        hint = "Remove the conflicting statement and align the answer with the source, including required facts and numbers."
+    elif missed:
         feedback = f"Your answer captures the main idea but missed key points: {'; '.join(missed[:2])}"
         hint = "Include the main facts or ideas from the ideal answer in your response."
     elif semantic >= 0.55:
@@ -147,7 +213,7 @@ def grade_answer_local(question: str, ideal_answer: str, answer: str, key_points
         "clarity": clarity,
         "evidence_use": round(max(0.0, min(5.0, key_term * 5.0)), 2),
         "overall_score": overall_5,
-        "missed_points": missed,
+        "missed_points": list(dict.fromkeys(missed + contradictions)),
         "feedback": feedback,
         "hint": hint,
     }

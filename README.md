@@ -165,6 +165,7 @@ For offline grading, the local evaluator uses:
 - sentence embedding similarity between the ideal answer and the user answer
 - per-key-point coverage checks
 - a simple lexical overlap fallback when the model is unavailable
+- explicit contradiction checks for negation, opposing terms, and conflicting numbers
 
 ## Current roadmap status
 

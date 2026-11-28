@@ -2,7 +2,7 @@
 
 ## Status
 - Started: 2026-11-11
-- Phase: Browser previous-answer history complete; local-grader mismatch detection is next
+- Phase: Local-grader mismatch detection complete; browser transitions and analytics are next
 - Current objective: keep the backend resilient, the browser flow coherent, and the weak-point summary useful for resumed sessions.
 
 ## Completed
@@ -21,6 +21,7 @@
 - Added `--mode review` CLI workflow for the latest graded session or a selected `--session-id`.
 - Added focused review-service and repository unit tests.
 - Added 1/3/7/14/30-day spaced-repetition scheduling to review queue entries.
+- Added local contradiction, opposing-term, and conflicting-number mismatch detection.
 - Added `--mode review --due-only` filtering and per-concept mastery progression.
 - Added CLI previous-answer history for live retries and offline resume prompts.
 
@@ -28,6 +29,5 @@
 - Browser answer forms now expose read-only prior answers, scores, metrics, feedback, and copy-and-adjust controls.
 
 ## Next steps
-1. Expand the local grader with stronger mismatch detection for contradictions or missing required claims.
-2. Add richer browser-level transitions and analytics.
-3. Continue validating the app against real question banks and answer examples.
+1. Add richer browser-level transitions and analytics.
+2. Continue validating the app against real question banks and answer examples.
