@@ -130,6 +130,8 @@ uv run python brain_gym_app.py --mode offline --file article.txt --questions 5 -
 uv run python brain_gym_app.py --mode offline --session-id 12 --offline-grading
 uv run python brain_gym_app.py --mode review --session-id 12
 uv run python brain_gym_app.py --mode review --due-only
+uv run python brain_gym_app.py --mode mixed --file article.txt --practice-mode offline
+uv run python brain_gym_app.py --mode mixed --file article.txt --practice-mode live
 uv run python brain_gym_app.py --help
 ```
 
@@ -185,7 +187,7 @@ Implemented:
 Planned next:
 - spaced-repetition scheduling with 1, 3, 7, 14, and 30-day intervals
 - stronger weak-point queue generation from offline misses
-- mixed-mode launch flow
+- mixed-mode launch flow with live/offline practice selection
 - richer browser analytics and cross-session performance dashboards
 - previous-answer and score history in retry, resume, repeated-round, review, and browser prompts
 

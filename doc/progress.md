@@ -2,7 +2,7 @@
 
 ## Status
 - Started: 2026-11-11
-- Phase: Browser transitions and analytics complete; ongoing validation is the remaining work
+- Phase: Mixed-mode launch flow complete; ongoing validation is the remaining work
 - Current objective: keep the backend resilient, the browser flow coherent, and the weak-point summary useful for resumed sessions.
 
 ## Completed
@@ -28,7 +28,8 @@
 ## In progress
 - Browser answer forms now expose read-only prior answers, scores, metrics, feedback, and copy-and-adjust controls.
 - Session summaries now include completion progress, rubric averages, strong-answer counts, and recent cross-session trends.
+- Added CLI mixed mode to generate one bank and choose live or offline practice.
 
 ## Next steps
-1. Continue validating the app against real question banks and answer examples.
+1. Continue validating live/offline/mixed flows against real question banks and answer examples.
 2. Add richer browser-level personalization and dashboards if product demand grows.

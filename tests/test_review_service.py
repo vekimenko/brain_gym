@@ -1,11 +1,20 @@
 import sqlite3
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from db.repo import Repo
 from services.review_service import aggregate_missed_points, normalize_missed_points
 from services.scheduler import next_review_at, is_due, REVIEW_INTERVAL_DAYS
 from ui.services.ui_session_service import get_session_summary
+
+
+class MixedModeTests(unittest.TestCase):
+    def test_parser_accepts_practice_mode(self):
+        from app.cli import build_parser
+        args = build_parser().parse_args(["--mode", "mixed", "--text", "Article", "--practice-mode", "offline"])
+        self.assertEqual(args.mode, "mixed")
+        self.assertEqual(args.practice_mode, "offline")
 
 
 class ReviewServiceTests(unittest.TestCase):

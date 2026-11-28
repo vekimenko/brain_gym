@@ -493,7 +493,7 @@ Acceptance criteria:
 
 ---
 
-### Phase 9 — Mixed mode
+### Phase 9 — Mixed mode ✅ Implemented
 Priority: P2
 
 Tasks:

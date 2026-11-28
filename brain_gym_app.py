@@ -36,7 +36,9 @@ def main() -> None:
     elif args.mode == "live":
         run_live_mode(args)
     else:
-        raise ValueError("Mixed mode is not implemented yet.")
+        from workflows.mixed_mode import run_mixed_mode
+
+        run_mixed_mode(args)
 
 
 if __name__ == "__main__":
