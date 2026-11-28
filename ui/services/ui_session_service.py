@@ -18,12 +18,12 @@ def create_session_from_form(repo: Repo, form: dict[str, Any], offline_grading: 
     client = make_client()
     generate_model = choose_model_for_task("generate", form.get("model"))
     session_id = repo.create_session(
-        mode="offline",
+        mode=str(form.get("mode") or "offline"),
         source_type=source_type,
         source_value=source_value,
         article_text=article,
         title=title,
-        config={"questions": form.get("questions", 5), "offline_grading": offline_grading},
+        config={"questions": form.get("questions", 5), "offline_grading": offline_grading, "practice_mode": form.get("practice_mode") or "offline"},
     )
     batch = generate_question_bank(client, generate_model, article, int(form.get("questions", 5) or 5), [])
     for index, question in enumerate(batch, start=1):

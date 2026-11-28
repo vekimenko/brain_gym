@@ -290,7 +290,7 @@ Outputs:
 - Mixed-mode flows
 - Backend ready for UI integration
 
-### Phase 8 — Optional web app or desktop shell
+### Phase 8 — Optional web app or desktop shell ✅ Implemented (FastAPI + HTMX)
 Goals:
 - Provide a more user-friendly interface
 

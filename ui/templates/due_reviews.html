@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Due Reviews{% endblock %}
+{% block content %}
+<section class="panel">
+  <h2>Due reviews</h2>
+  {% if due_items %}
+    <p>{{ due_items|length }} weak-point item(s) are due for practice.</p>
+    <ul class="due-review-list">
+      {% for item in due_items %}
+      <li>
+        <div>
+          <strong>{{ item.concept_key }}</strong>
+          <small>Review {{ item.review_count }} · mastery {{ "%.0f"|format((item.mastery_score or 0) * 100) }}%</small>
+        </div>
+        <span class="pill">Due</span>
+      </li>
+      {% endfor %}
+    </ul>
+    <form method="post" action="/sessions/review/create" class="form-actions">
+      <label>Questions per review<input type="number" name="questions" value="5" min="1" max="20" /></label>
+      <label class="checkbox-row"><input type="checkbox" name="offline_grading" value="true" /> Use offline grading</label>
+      <button type="submit">Start due review</button>
+    </form>
+  {% else %}
+    <p>No weak points are currently due.</p>
+    <a class="action-link" href="/sessions/new">Start a new session</a>
+  {% endif %}
+</section>
+{% endblock %}

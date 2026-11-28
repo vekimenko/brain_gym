@@ -44,3 +44,8 @@ button { background: #1c7c54; color: white; border: none; cursor: pointer; }
 .trend-row { display: grid; grid-template-columns: 100px 1fr 60px; }
 .trend-fill { height: 100%; background: #1c7c54; }
 .next-question-link { background: #1c7c54; color: white; border-radius: 8px; padding: .7rem 1rem; }
+.dashboard-actions { display: flex; flex-wrap: wrap; gap: .75rem; margin: 1.25rem 0; }
+.dashboard-actions .action-link { background: #edf4ff; border-radius: 8px; padding: .65rem .9rem; }
+.due-review-list { list-style: none; padding: 0; }
+.due-review-list li { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #eef1f6; padding: .8rem 0; }
+.due-review-list small { display: block; color: #667588; margin-top: .25rem; }

@@ -2,7 +2,7 @@
 
 ## Status
 - Started: 2026-11-11
-- Phase: Mixed-mode launch flow complete; ongoing validation is the remaining work
+- Phase: Web interface and mixed-mode launch complete; ongoing real-world validation remains
 - Current objective: keep the backend resilient, the browser flow coherent, and the weak-point summary useful for resumed sessions.
 
 ## Completed
@@ -29,7 +29,8 @@
 - Browser answer forms now expose read-only prior answers, scores, metrics, feedback, and copy-and-adjust controls.
 - Session summaries now include completion progress, rubric averages, strong-answer counts, and recent cross-session trends.
 - Added CLI mixed mode to generate one bank and choose live or offline practice.
+- Added browser due-review launch, mode-aware session creation, dashboard navigation, and JSON API endpoints.
 
 ## Next steps
-1. Continue validating live/offline/mixed flows against real question banks and answer examples.
-2. Add richer browser-level personalization and dashboards if product demand grows.
+1. Continue validating live/offline/mixed/review flows against real question banks and answer examples.
+2. Add desktop packaging or richer browser personalization only if product demand grows.

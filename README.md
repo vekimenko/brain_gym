@@ -189,6 +189,7 @@ Planned next:
 - stronger weak-point queue generation from offline misses
 - mixed-mode launch flow with live/offline practice selection
 - richer browser analytics and cross-session performance dashboards
+- browser due-review launch, live/offline/mixed session selection, and navigation between workflows
 - previous-answer and score history in retry, resume, repeated-round, review, and browser prompts
 
 ## Notes on the science

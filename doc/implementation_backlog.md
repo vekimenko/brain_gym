@@ -518,7 +518,7 @@ Acceptance criteria:
 
 ---
 
-### Phase 10 — Optional web/desktop front-end
+### Phase 10 — Optional web/desktop front-end ✅ Implemented (FastAPI + HTMX web app)
 Priority: P3
 
 Tasks:

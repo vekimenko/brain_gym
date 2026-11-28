@@ -3,13 +3,20 @@
 {% block content %}
 <section class="panel">
   <h1>Brain Gym</h1>
-  <p>Generate a question bank, answer later, and keep improving on weak points.</p>
+  <p>Generate questions, practice interactively or offline, and review weak points on schedule.</p>
+  <div class="dashboard-actions">
+    <a class="action-link" href="/sessions/new">Start a session</a>
+    <a class="action-link" href="/sessions/resume">Resume ({{ active_count }})</a>
+    <a class="action-link" href="/sessions/review/due">Due reviews ({{ due_count }})</a>
+  </div>
   <form action="/sessions/new" method="post">
     <div class="grid">
       <label>URL<input type="text" name="url" placeholder="https://example.com/article" /></label>
       <label>YouTube<input type="text" name="youtube" placeholder="https://youtube.com/watch?v=..." /></label>
       <label>File<input type="text" name="file" placeholder="article.txt" /></label>
       <label>Text<textarea name="text" rows="6" placeholder="Paste article text here..."></textarea></label>
+      <label>Mode<select name="mode"><option value="offline">Offline</option><option value="live">Live</option><option value="mixed">Mixed</option></select></label>
+      <label>Mixed practice<select name="practice_mode"><option value="offline">Offline</option><option value="live">Live</option></select></label>
       <label>Questions per round<input type="number" name="questions" value="5" min="1" max="20" /></label>
       <label class="checkbox-row"><input type="checkbox" name="offline_grading" value="true" /> Use offline grading</label>
     </div>
