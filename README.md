@@ -182,6 +182,7 @@ Planned next:
 - stronger weak-point queue generation from offline misses
 - mixed-mode launch flow
 - additional browser polish for multi-question batch transitions and richer analytics
+- previous-answer and score history in retry, resume, repeated-round, and review prompts
 
 ## Notes on the science
 

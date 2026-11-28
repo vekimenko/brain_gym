@@ -22,6 +22,10 @@ The product must be SQLite-first, LLM-assisted, and structured so each workflow 
 
 ## 3. Target file and module structure
 
+### Previous-answer history feature
+
+For any question that has existing attempts, the app must expose a read-only history view containing prior answer text, attempt number, overall score, rubric metrics, feedback, and timestamp. It must appear before live retries and in offline resume/review rounds. The history is derived from `attempts` joined to `grades`; it must not duplicate answer text in another table. CLI and HTMX surfaces should use shared repository/service methods, with a separate current-answer field for copying or editing prior work.
+
 ```text
 brain_gym/
 ├── brain_gym_app.py                  # top-level CLI entrypoint
@@ -248,6 +252,7 @@ Tasks:
 3. Add session creation and retrieval methods.
 4. Add migration-ready structure.
 5. Add reset helper script.
+6. Add attempt-history queries joining attempts and grades for prior answer text and scores.
 
 Files:
 - `db/schema.sql`
@@ -337,6 +342,7 @@ Tasks:
 6. Save attempt and grade.
 7. Repeat until target score or skip.
 8. Allow next-question flow and session summary.
+9. Before any retry, display prior answers and their recorded scores for the same question.
 
 Files:
 - `workflows/live_mode.py`
@@ -355,6 +361,7 @@ Acceptance criteria:
 - grade metrics persist to DB
 - retry loop exits when score threshold is reached or the user skips
 - session summary prints meaningful results
+- prior answers and scores appear before retries when history exists
 
 ---
 
@@ -372,6 +379,7 @@ Tasks:
 8. Generate follow-up rounds based on missed points.
 9. Add an optional `--offline-grading` mode using sentence-transformer similarity + key-point coverage.
 10. Persist `key_points` with each saved question and allow resume via `--session-id`.
+11. Display prior answers and scores when a resumed or repeated question has attempt history.
 
 Files:
 - `workflows/offline_mode.py`
@@ -394,6 +402,7 @@ Acceptance criteria:
 - follow-up round generation is tied to missed points
 - `--offline-grading` can score saved answers without using the LLM grading API
 - a resumed session can continue answering pending questions without losing prior work
+- resumed or repeated questions display prior answers and scores from the attempt/grade history
 
 ---
 
@@ -423,6 +432,7 @@ Acceptance criteria:
 - weak-point review uses previous misses as target context
 - question generation avoids repeating identical weak points endlessly
 - review queue updates after each grading call
+- review prompts include prior answers and scores when attempt history exists
 
 ---
 
@@ -435,6 +445,7 @@ Tasks:
 3. Build scheduler that prioritizes due items.
 4. Add `--review` or `--resume` commands for due items.
 5. Add per-question mastery score update.
+6. Include prior-answer and score history in due-item prompts.
 
 Files:
 - `services/scheduler.py`

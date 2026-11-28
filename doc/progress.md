@@ -23,6 +23,7 @@
 
 ## In progress
 - Spaced repetition scheduling and due-item review remain the next domain-level feature.
+- Prior-answer history display is a planned cross-flow feature: retrieve prior answers and grade scores for retries, resume, repeated rounds, and review.
 
 ## Next steps
 1. Add spaced-repetition intervals and due-item scheduling to the review queue.
@@ -30,3 +31,4 @@
 3. Expand the local grader with stronger mismatch detection for contradictions or missing required claims.
 4. Continue validating the app against real question banks and answer examples.
 5. Add richer browser-level transitions and analytics if product demand grows.
+6. Implement previous-answer history display with scores in live retries, offline resume/repeated rounds, review prompts, and browser answer forms.

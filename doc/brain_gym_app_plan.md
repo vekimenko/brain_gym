@@ -46,6 +46,8 @@ Use SQLite tables for:
 - `answers` — user responses and repeated attempts
 - `grades` — metrics from the LLM judge
 - `progress` — summary of current session state and targets
+- Attempt-history queries join attempts and grades to retrieve prior text, scores, feedback, and attempt numbers
+- Attempt history queries must join `answers`/`attempts` with `grades` to return prior text, overall score, metric scores, feedback, and attempt number
 
 ## Additional options to explore
 
@@ -54,6 +56,18 @@ Use SQLite tables for:
 - Spaced repetition: re-ask weak questions on a schedule.
 - Multi-source practice: mix article + notes + transcripts into the question set.
 - Web or desktop front-end: a lightweight UI around the same SQLite workflow.
+
+## Previous-answer review feature
+
+Before a repeated, resumed, retried, or reviewed question is answered again, retrieve its attempt history ordered by attempt number and newest-first. Present every prior answer with the attempt number and recorded overall/metric scores. The user may copy or adjust the text in a separate current-answer field.
+
+Requirements:
+- Show history only when attempts for that question already exist.
+- Preserve prior answers as read-only history; never overwrite them.
+- Refresh history after live retries and after any newly graded attempt.
+- Support matching questions across offline rounds, session resume, and weak-point review.
+- Expose history through shared repository/service methods so the CLI and browser remain consistent.
+- Include the previous answer, attempt number, overall score, rubric metrics, and feedback where available.
 
 ## Implementation notes
 

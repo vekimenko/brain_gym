@@ -126,5 +126,9 @@ For your Brain Gym app, I would:
 
 This would make the app work offline for grading while preserving the interactive recall loop already in `active_reading.py`. [spacy](https://spacy.io/api/doc)
 
+## Attempt-history integration
+
+The local or LLM grade remains attached to an attempt, so prior-answer review does not require a separate NLP feature or duplicated answer storage. Before a retry or repeated-round question is presented, the repository should join attempts and grades for that question and expose the answer text, attempt number, overall/metric scores, feedback, and timestamp. The UI or CLI should show this read-only history next to a separate current-answer field, allowing the user to copy or adapt earlier work. The feature applies equally to offline, live, resumed, and spaced-review sessions.
+
 
 

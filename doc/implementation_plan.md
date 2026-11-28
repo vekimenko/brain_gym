@@ -13,6 +13,7 @@ The app should let a user:
 - Retry weak questions until the user reaches a target score or skips them
 - Continue with follow-up questions tied to missed content
 - Revisit missed concepts across sessions with a spaced-repetition flow
+- Review prior answers and recorded scores before revising or re-answering the same question
 
 ## Product goals
 1. Keep the existing active-reading workflow working in a stable, testable way.
@@ -46,6 +47,7 @@ The app should let a user:
 - `ProgressStore`: save/load sessions and attempts
 - `ReviewScheduler`: schedule weak topics for future practice
 - `RecommendationEngine`: choose the next question or follow-up focus
+- `AttemptHistoryService`: load prior answers and grades for retries, resume, and review
 
 ### 4. Data layer
 SQLite tables and schema to support:
@@ -73,6 +75,7 @@ SQLite tables and schema to support:
 - Retry loop for live questions
 - Follow-up question generation based on missed points
 - Session summary and saved history
+- Previous-answer history with copy/reference support and associated attempt scores
 
 ### Feature group B — Offline and review workflow
 - Save generated bank to SQLite
@@ -83,6 +86,7 @@ SQLite tables and schema to support:
 - Human-in-the-loop answer entry from DB browser or CLI
 - Optional offline grading using a local sentence-transformer model and key-point coverage checks
 - Persist `key_points` alongside each saved question so a later grading pass can run without LLM access
+- Retrieve and display previous answers and grades for resumed, retried, repeated, or reviewed questions
 
 ### Feature group C — Progress intelligence
 - Track per-question and per-session scoring trends
@@ -138,6 +142,7 @@ Steps:
 3. Create tables for sessions, questions, attempts, grades, review queue
 4. Add helper queries for pending questions, scored attempts, and weak-point summaries
 5. Add CLI entrypoint with `--mode` support and required source arguments
+6. Add repository queries joining attempts and grades for prior-answer history
 
 Outputs:
 - Bootstrapped app shell
@@ -156,9 +161,10 @@ Steps:
 5. Call LLM grading service
 6. Save attempt and grade records to SQLite
 7. Show feedback + hint + missed points
-8. Retry loop until score threshold or skip
-9. Continue with new questions until user exits
-10. Save final session status and summary
+8. Before each retry or re-presentation, show prior answers and their recorded scores
+9. Retry loop until score threshold or skip
+10. Continue with new questions until user exits
+11. Save final session status and summary
 
 Outputs:
 - Working live study mode
@@ -179,6 +185,7 @@ Steps:
 7. Record completed offline session state
 8. Add an `--offline-grading` mode that uses sentence-transformer similarity and key-point coverage without an LLM call
 9. Store `key_points` per question and allow `--session-id` resumption of any unfinished offline session
+10. Show prior answers and scores whenever a resumed or repeated question has attempt history
 
 Outputs:
 - Working offline study mode
@@ -197,6 +204,7 @@ Steps:
 5. Generate follow-up questions that reference previously missed ideas
 6. Label sessions as `new`, `review`, or `mastered`
 7. Add score thresholds to mark a concept as sufficiently learned
+8. Include prior answer/score history in the review prompt so users can revise earlier work
 
 Outputs:
 - Weighted weak-point review loop
@@ -212,6 +220,7 @@ Steps:
 3. Prioritize items that are due soon or have high error frequency
 4. Implement a scheduler that surfaces due items before new ones
 5. Provide optional `--review` command to launch due review sessions
+7. Surface prior answer and score history before due-item re-attempts
 6. Extend metrics to include mastery trend over time
 
 Outputs:
@@ -244,6 +253,7 @@ Steps:
 3. Improve resume-state labels and summary views for active/incomplete sessions.
 4. Keep the backend as the source of truth for grading and persistence.
 5. Only expand to a heavier frontend if the product requires richer client-side interactions.
+6. Display prior-answer history, attempt scores, and feedback beside or above the current answer field for repeated questions.
 
 Outputs:
 - A lightweight, maintainable UI layer
