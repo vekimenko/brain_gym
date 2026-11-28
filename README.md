@@ -175,9 +175,9 @@ Implemented:
 - saved `key_points` metadata for local grading
 - FastAPI + HTMX browser UI for session creation, resume, and summary review
 - inline score feedback and improved resume / summary UX
+- CLI weak-point review mode with persistent prioritized review queue entries
 
 Planned next:
-- review-mode weak-point targeting
 - spaced repetition scheduling
 - stronger weak-point queue generation from offline misses
 - mixed-mode launch flow

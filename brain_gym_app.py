@@ -18,7 +18,7 @@ def main() -> None:
     parser = build_parser()
     args = parser.parse_args()
     resume_session_id = getattr(args, "resume_session_id", None) or getattr(args, "session_id", None)
-    if not any([args.url, args.youtube, args.file, args.text]) and not resume_session_id:
+    if not any([args.url, args.youtube, args.file, args.text]) and not resume_session_id and args.mode != "review":
         parser.error("Provide an article source using --url, --youtube, --file, or --text, or resume an existing session with --session-id.")
 
     if args.model:
@@ -29,8 +29,14 @@ def main() -> None:
     bootstrap()
     if args.mode == "offline":
         run_offline_mode(args)
-    else:
+    elif args.mode == "review":
+        from workflows.review_mode import run_review_mode
+
+        run_review_mode(args)
+    elif args.mode == "live":
         run_live_mode(args)
+    else:
+        raise ValueError("Mixed mode is not implemented yet.")
 
 
 if __name__ == "__main__":

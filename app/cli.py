@@ -10,7 +10,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--youtube", help="YouTube video URL to transcribe")
     parser.add_argument("--file", help="Path to a local article file")
     parser.add_argument("--text", help="Pasted article text")
-    parser.add_argument("--session-id", type=int, help="Resume an existing offline session")
+    parser.add_argument("--session-id", type=int, help="Resume an existing session or select one for review")
     parser.add_argument("--resume-session-id", dest="resume_session_id", type=int, help="Resume an existing offline session")
     parser.add_argument("--questions", type=int, default=10, help="Questions per round")
     parser.add_argument("--rounds", type=int, default=3, help="Maximum offline rounds")

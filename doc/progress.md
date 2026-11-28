@@ -2,7 +2,7 @@
 
 ## Status
 - Started: 2026-11-11
-- Phase: Offline workflow complete; FastAPI + HTMX UI polish complete
+- Phase: Weak-point review loop complete; spaced repetition scheduling is next
 - Current objective: keep the backend resilient, the browser flow coherent, and the weak-point summary useful for resumed sessions.
 
 ## Completed
@@ -17,14 +17,16 @@
 - Scaffolded a FastAPI + HTMX web UI for session creation, resume, question answering, and summary review.
 - Polished the UI with clearer resume-state display, stronger summary analytics, and inline score feedback.
 - Validated the project with `uv`-managed smoke tests for the web flow and key session routes.
+- Added weak-point aggregation and a persistent prioritized `review_queue` updated after grading.
+- Added `--mode review` CLI workflow for the latest graded session or a selected `--session-id`.
+- Added focused review-service and repository unit tests.
 
 ## In progress
-- Review-mode weak-point targeting and spacing logic remain the next domain-level feature beyond the current UI polish.
+- Spaced repetition scheduling and due-item review remain the next domain-level feature.
 
 ## Next steps
-1. Add a dedicated review/retry workflow for weak points from prior offline sessions.
-2. Expand the local grader with stronger mismatch detection for contradictions or missing required claims.
-3. Continue validating the app against real question banks and answer examples.
-4. Add stronger review scheduling and follow-up generation for resumed offline sessions.
-5. Connect offline grading results to a real weak-point queue so the app can automatically re-ask missed concepts.
-6. Add a richer browser-level UX for transitions between question batches and session summaries if product demand grows.
+1. Add spaced-repetition intervals and due-item scheduling to the review queue.
+2. Add `--review --due-only` behavior and per-concept mastery cadence updates.
+3. Expand the local grader with stronger mismatch detection for contradictions or missing required claims.
+4. Continue validating the app against real question banks and answer examples.
+5. Add richer browser-level transitions and analytics if product demand grows.

@@ -5,6 +5,7 @@ import sqlite3
 from typing import Any
 
 from app.config import get_db_path
+from services.review_service import aggregate_missed_points
 
 
 class Repo:
@@ -111,7 +112,86 @@ class Repo:
             ),
         )
         conn.commit()
+        missed_points = grade.get("missed_points", []) or []
+        session_row = conn.execute("SELECT session_id FROM questions WHERE id = ?", (question_id,)).fetchone()
+        if session_row:
+            self.sync_review_queue(session_row["session_id"], question_id, missed_points, float(grade.get("overall_score", 0) or 0))
         conn.close()
+
+    def sync_review_queue(self, session_id: int, question_id: int, missed_points: list[str], overall_score: float) -> None:
+        conn = self.connect()
+        now = __import__("time").strftime("%Y-%m-%d %H:%M:%S")
+        for raw_point in missed_points:
+            concept_key = str(raw_point).strip()
+            if not concept_key:
+                continue
+            existing = conn.execute(
+                "SELECT id, review_count, mastery_score FROM review_queue WHERE session_id = ? AND question_id = ? AND concept_key = ?",
+                (session_id, question_id, concept_key),
+            ).fetchone()
+            if existing:
+                review_count = int(existing["review_count"] or 0) + 1
+                mastery_score = min(1.0, float(existing["mastery_score"] or 0) + max(0.0, (overall_score - 3.0) / 10.0))
+                priority_score = max(0.0, 5.0 - overall_score) * 2.0 + review_count
+                conn.execute(
+                    "UPDATE review_queue SET priority_score = ?, due_at = NULL, last_reviewed_at = ?, review_count = ?, mastery_score = ?, status = ?, created_at = created_at WHERE id = ?",
+                    (priority_score, now, review_count, mastery_score, "mastered" if mastery_score >= 0.8 else "pending", existing["id"]),
+                )
+            else:
+                priority_score = max(0.0, 5.0 - overall_score) * 2.0 + 1.0
+                conn.execute(
+                    """
+                    INSERT INTO review_queue (session_id, question_id, concept_key, priority_score, due_at, last_reviewed_at, review_count, mastery_score, status, created_at)
+                    VALUES (?, ?, ?, ?, NULL, ?, 1, 0, 'pending', ?)
+                    """,
+                    (session_id, question_id, concept_key, priority_score, now, now),
+                )
+        conn.commit()
+        conn.close()
+
+    def get_session_weak_points(self, session_id: int | None = None, limit: int = 12):
+        conn = self.connect()
+        query = """
+            SELECT g.missed_points
+            FROM grades g
+            JOIN questions q ON q.id = g.question_id
+        """
+        params: list[Any] = []
+        if session_id is not None:
+            query += " WHERE q.session_id = ?"
+            params.append(session_id)
+        query += " ORDER BY g.id DESC"
+        rows = conn.execute(query, tuple(params)).fetchall()
+        conn.close()
+        return aggregate_missed_points([row["missed_points"] for row in rows], limit)
+
+    def get_review_queue(self, session_id: int | None = None, limit: int = 20):
+        conn = self.connect()
+        query = "SELECT * FROM review_queue WHERE status != 'mastered'"
+        params: list[Any] = []
+        if session_id is not None:
+            query += " AND session_id = ?"
+            params.append(session_id)
+        query += " ORDER BY priority_score DESC, id DESC LIMIT ?"
+        params.append(limit)
+        rows = conn.execute(query, tuple(params)).fetchall()
+        conn.close()
+        return rows
+
+    def get_latest_session_with_grades(self):
+        conn = self.connect()
+        row = conn.execute(
+            """
+            SELECT s.* FROM sessions s
+            JOIN questions q ON q.session_id = s.id
+            JOIN grades g ON g.question_id = q.id
+            GROUP BY s.id
+            ORDER BY s.updated_at DESC, s.id DESC
+            LIMIT 1
+            """
+        ).fetchone()
+        conn.close()
+        return row
 
     def get_question_by_id(self, question_id: int):
         conn = self.connect()
