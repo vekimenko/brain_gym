@@ -33,3 +33,14 @@ button { background: #1c7c54; color: white; border: none; cursor: pointer; }
 .previous-answer-text { white-space: pre-wrap; line-height: 1.5; }
 .attempt-metrics, .attempt-feedback { color: #556778; font-size: .9rem; }
 .copy-answer-button { background: #315d43; }
+.summary-progress { margin-bottom: 1.5rem; }
+.progress-heading { display: flex; justify-content: space-between; align-items: center; }
+.progress-track, .metric-track, .trend-track { height: 8px; border-radius: 999px; background: #e8edf3; overflow: hidden; }
+.progress-fill { height: 100%; background: #1c7c54; }
+.metric-row, .trend-row { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.metric-track { margin: .35rem 0 .9rem; }
+.metric-fill { height: 100%; background: #5a78a4; }
+.trend-list { display: grid; gap: .9rem; }
+.trend-row { display: grid; grid-template-columns: 100px 1fr 60px; }
+.trend-fill { height: 100%; background: #1c7c54; }
+.next-question-link { background: #1c7c54; color: white; border-radius: 8px; padding: .7rem 1rem; }

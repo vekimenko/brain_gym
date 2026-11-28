@@ -186,7 +186,7 @@ Planned next:
 - spaced-repetition scheduling with 1, 3, 7, 14, and 30-day intervals
 - stronger weak-point queue generation from offline misses
 - mixed-mode launch flow
-- additional browser polish for multi-question batch transitions and richer analytics
+- richer browser analytics and cross-session performance dashboards
 - previous-answer and score history in retry, resume, repeated-round, review, and browser prompts
 
 ## Notes on the science

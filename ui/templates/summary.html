@@ -1,6 +1,14 @@
 {% extends "base.html" %}
 {% block title %}Session Summary{% endblock %}
 {% block content %}
+<section class="panel summary-progress">
+  <div class="progress-heading">
+    <h2>Session {{ session.id }} summary</h2>
+    <span>{{ summary.progress_percent|round|int }}% complete</span>
+  </div>
+  <div class="progress-track"><div class="progress-fill" style="width: {{ summary.progress_percent }}%"></div></div>
+</section>
+
 <section class="panel summary-grid">
   <div>
     <h2>Session {{ session.id }}</h2>
@@ -8,7 +16,18 @@
     <p><strong>Pending:</strong> {{ summary.pending_count }}</p>
     <p><strong>Answered:</strong> {{ summary.completed_count }}</p>
     <p><strong>Total:</strong> {{ summary.answer_count }}</p>
-    <p><strong>Average score:</strong> {{ summary.average_score }}</p>
+    <p><strong>Average score:</strong> {{ summary.average_score }}/5</p>
+    <p><strong>Strong answers:</strong> {{ summary.strong_count }}</p>
+  </div>
+  <div class="summary-card rubric-card">
+    <h3>Rubric averages</h3>
+    {% for metric, value in summary.rubric_averages.items() %}
+      <div class="metric-row">
+        <span>{{ metric|replace('_', ' ')|title }}</span>
+        <strong>{{ value }}/5</strong>
+      </div>
+      <div class="metric-track"><div class="metric-fill" style="width: {{ (value / 5 * 100)|round|int }}%"></div></div>
+    {% endfor %}
   </div>
   <div class="summary-card">
     <h3>Weak points</h3>
@@ -24,6 +43,21 @@
   </div>
 </section>
 
+{% if summary.trend %}
+<section class="panel">
+  <h3>Recent session trend</h3>
+  <div class="trend-list">
+    {% for row in summary.trend %}
+      <div class="trend-row">
+        <span>Session {{ row.id }}</span>
+        <div class="trend-track"><div class="trend-fill" style="width: {{ ((row.average_score or 0) / 5 * 100)|round|int }}%"></div></div>
+        <strong>{{ "%.1f"|format(row.average_score or 0) }}/5</strong>
+      </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
 {% if summary.grades %}
 <section class="panel">
   <h3>Recent results</h3>
@@ -31,7 +65,9 @@
     {% for item in summary.grades %}
       <li>
         <strong>{{ item.question_text }}</strong>
-        <span>Score {{ item.overall_score }}</span>
+        <span>
+          Score {{ item.overall_score }} · C {{ item.correctness }} · K {{ item.completeness }} · Clarity {{ item.clarity }}
+        </span>
       </li>
     {% endfor %}
   </ul>

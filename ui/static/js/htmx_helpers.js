@@ -13,6 +13,10 @@ function copyPreviousAnswer(button) {
   textarea.setSelectionRange(textarea.value.length, textarea.value.length);
 }
 
+document.addEventListener('htmx:afterSwap', function (event) {
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+});
+
 document.addEventListener('htmx:afterRequest', function (event) {
   const button = event.target.querySelector('button');
   if (button) button.disabled = false;

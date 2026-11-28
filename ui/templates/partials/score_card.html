@@ -5,6 +5,12 @@
   <p>Clarity: {{ grade.clarity }}</p>
   <p>Overall: {{ grade.overall_score }}</p>
   {% if grade.feedback %}<p>{{ grade.feedback }}</p>{% endif %}
+  {% if next_url %}
+    <div class="form-actions">
+      <a class="action-link next-question-link" href="{{ next_url }}" hx-get="{{ next_url }}" hx-target="#page-content" hx-swap="innerHTML">Continue</a>
+      <a class="secondary-link" href="/sessions/{{ session.id }}/summary">View summary</a>
+    </div>
+  {% endif %}
   {% if attempt_history %}
     {% include 'partials/attempt_history.html' %}
   {% endif %}

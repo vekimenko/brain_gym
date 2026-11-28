@@ -170,6 +170,24 @@ class Repo:
         conn.commit()
         conn.close()
 
+    def get_recent_session_scores(self, limit: int = 8):
+        conn = self.connect()
+        rows = conn.execute(
+            """
+            SELECT s.id, s.title, s.updated_at, AVG(g.overall_score) AS average_score,
+                   COUNT(DISTINCT g.question_id) AS graded_count
+            FROM sessions s
+            JOIN questions q ON q.session_id = s.id
+            JOIN grades g ON g.question_id = q.id
+            GROUP BY s.id
+            ORDER BY s.updated_at DESC, s.id DESC
+            LIMIT ?
+            """,
+            (limit,),
+        ).fetchall()
+        conn.close()
+        return [dict(row) for row in reversed(rows)]
+
     def get_session_weak_points(self, session_id: int | None = None, limit: int = 12):
         conn = self.connect()
         query = """

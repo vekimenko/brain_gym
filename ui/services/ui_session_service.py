@@ -52,6 +52,11 @@ def get_session_summary(repo: Repo, session_id: int) -> dict[str, Any]:
                 "question_text": q["question_text"],
                 "level": q["level"],
                 "overall_score": grade["overall_score"],
+                "correctness": grade["correctness"],
+                "completeness": grade["completeness"],
+                "clarity": grade["clarity"],
+                "evidence_use": grade["evidence_use"],
+                "feedback": grade["feedback"],
                 "missed_points": json.loads(grade["missed_points"] or "[]"),
             })
     avg_score = 0.0
@@ -60,6 +65,17 @@ def get_session_summary(repo: Repo, session_id: int) -> dict[str, Any]:
     weak_points: list[str] = []
     for item in grade_rows:
         weak_points.extend(item["missed_points"])
+
+    rubric_averages = {
+        metric: round(sum(float(item[metric] or 0) for item in grade_rows) / len(grade_rows), 2)
+        if grade_rows else 0.0
+        for metric in ("correctness", "completeness", "clarity", "evidence_use")
+    }
+    unique_weak_points = list(dict.fromkeys(weak_points))
+    strong_count = sum(1 for item in grade_rows if float(item["overall_score"] or 0) >= 4.0)
+    progress_percent = round((len(answered) / len(questions) * 100) if questions else 0, 0)
+    trend = repo.get_recent_session_scores(limit=8)
+
     return {
         "session": session,
         "questions": questions,
@@ -68,7 +84,11 @@ def get_session_summary(repo: Repo, session_id: int) -> dict[str, Any]:
         "answer_count": len(questions),
         "average_score": round(avg_score, 2),
         "grades": grade_rows,
-        "weak_points": weak_points[:10],
+        "weak_points": unique_weak_points[:10],
+        "rubric_averages": rubric_averages,
+        "strong_count": strong_count,
+        "progress_percent": progress_percent,
+        "trend": trend,
         "review_ready": len(grade_rows) > 0,
     }
 

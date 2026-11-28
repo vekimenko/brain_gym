@@ -5,6 +5,7 @@ import unittest
 from db.repo import Repo
 from services.review_service import aggregate_missed_points, normalize_missed_points
 from services.scheduler import next_review_at, is_due, REVIEW_INTERVAL_DAYS
+from ui.services.ui_session_service import get_session_summary
 
 
 class ReviewServiceTests(unittest.TestCase):
@@ -85,6 +86,12 @@ class ReviewQueueRepoTests(unittest.TestCase):
         self.assertEqual(second_attempt > 0, True)
         revised_history = self.repo.get_attempt_history(1)
         self.assertEqual(revised_history[0]["attempt_no"], 2)
+        recent = self.repo.get_recent_session_scores(limit=8)
+        self.assertEqual(len(recent), 1)
+        summary = get_session_summary(self.repo, 1)
+        self.assertIn("rubric_averages", summary)
+        self.assertIn("progress_percent", summary)
+        self.assertIn("trend", summary)
 
 
 if __name__ == "__main__":
