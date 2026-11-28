@@ -8,6 +8,8 @@
   </div>
   <p class="question-copy">{{ question.question_text }}</p>
 
+  {% include 'partials/attempt_history.html' %}
+
   <form method="post" action="/sessions/{{ session.id }}/questions/{{ question.id }}/answer" hx-post="/sessions/{{ session.id }}/questions/{{ question.id }}/answer" hx-target="#result-panel" hx-swap="innerHTML">
     <textarea name="answer" rows="6" placeholder="Type your answer here..."></textarea>
     <div class="form-actions">

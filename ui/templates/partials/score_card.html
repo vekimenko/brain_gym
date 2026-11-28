@@ -4,4 +4,8 @@
   <p>Completeness: {{ grade.completeness }}</p>
   <p>Clarity: {{ grade.clarity }}</p>
   <p>Overall: {{ grade.overall_score }}</p>
+  {% if grade.feedback %}<p>{{ grade.feedback }}</p>{% endif %}
+  {% if attempt_history %}
+    {% include 'partials/attempt_history.html' %}
+  {% endif %}
 </div>

@@ -78,9 +78,12 @@ class Repo:
         conn.commit()
         conn.close()
 
-    def add_attempt(self, question_id: int, answer_text: str, attempt_no: int) -> int:
+    def add_attempt(self, question_id: int, answer_text: str, attempt_no: int | None = None) -> int:
         conn = self.connect()
         now = __import__("time").strftime("%Y-%m-%d %H:%M:%S")
+        if attempt_no is None:
+            row_attempt = conn.execute("SELECT COALESCE(MAX(attempt_no), 0) AS max_attempt FROM attempts WHERE question_id = ?", (question_id,)).fetchone()
+            attempt_no = int(row_attempt["max_attempt"] or 0) + 1
         row = conn.execute(
             "INSERT INTO attempts (question_id, attempt_no, answer_text, status, created_at) VALUES (?, ?, ?, 'answered', ?)",
             (question_id, attempt_no, answer_text, now),

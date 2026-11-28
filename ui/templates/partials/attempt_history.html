@@ -1,0 +1,28 @@
+{% if attempt_history %}
+<aside class="attempt-history" aria-label="Previous answers">
+  <h3>Previous answers</h3>
+  {% for attempt in attempt_history %}
+  <article class="attempt-card">
+    <div class="attempt-meta">
+      <strong>Attempt {{ attempt.attempt_no }}</strong>
+      {% if attempt.overall_score is not none %}
+      <span class="attempt-score">{{ "%.1f"|format(attempt.overall_score) }}/5 overall</span>
+      {% else %}
+      <span class="attempt-score">Not scored</span>
+      {% endif %}
+    </div>
+    <p class="previous-answer-text">{{ attempt.answer_text }}</p>
+    {% if attempt.correctness is not none %}
+    <p class="attempt-metrics">
+      Correctness {{ "%.1f"|format(attempt.correctness) }} ·
+      Completeness {{ "%.1f"|format(attempt.completeness) }} ·
+      Clarity {{ "%.1f"|format(attempt.clarity) }} ·
+      Evidence {{ "%.1f"|format(attempt.evidence_use) }}
+    </p>
+    {% endif %}
+    {% if attempt.feedback %}<p class="attempt-feedback">{{ attempt.feedback }}</p>{% endif %}
+    <button type="button" class="copy-answer-button" onclick="copyPreviousAnswer(this)">Copy and adjust</button>
+  </article>
+  {% endfor %}
+</aside>
+{% endif %}

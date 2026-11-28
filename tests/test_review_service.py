@@ -81,6 +81,10 @@ class ReviewQueueRepoTests(unittest.TestCase):
         history = self.repo.get_attempt_history(1)
         self.assertEqual(len(history), 1)
         self.assertEqual(history[0]["answer_text"], "My answer")
+        second_attempt = self.repo.add_attempt(1, "A revised answer")
+        self.assertEqual(second_attempt > 0, True)
+        revised_history = self.repo.get_attempt_history(1)
+        self.assertEqual(revised_history[0]["attempt_no"], 2)
 
 
 if __name__ == "__main__":

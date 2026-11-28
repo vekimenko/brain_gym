@@ -21,7 +21,8 @@ async def question_view(request: Request, session_id: int, question_id: int):
     question = repo.get_question_by_id(question_id)
     if question is None or question["session_id"] != session_id:
         raise HTTPException(status_code=404, detail="Question not found")
-    return render_template(request, "question.html", session=session, question=dict(question), qid=question_id)
+    attempt_history = repo.get_attempt_history(question_id)
+    return render_template(request, "question.html", session=session, question=dict(question), qid=question_id, attempt_history=attempt_history)
 
 
 @router.post("/{session_id}/questions/{question_id}/answer")
@@ -45,6 +46,7 @@ async def answer_question_view(request: Request, session_id: int, question_id: i
     result = answer_question(repo, question_id, answer, offline_grading=offline_grading, article=session["article_text"])
     current_grade = result.get("grade", {})
     missed_points = current_grade.get("missed_points", []) or []
+    attempt_history = repo.get_attempt_history(question_id)
     if result["status"] == "answered":
         next_question = repo.get_first_pending_question(session_id)
         if next_question:
@@ -61,6 +63,7 @@ async def answer_question_view(request: Request, session_id: int, question_id: i
                             "session": session,
                             "question": current_question,
                             "next_url": f"/sessions/{session_id}/questions/{next_question['id']}",
+                            "attempt_history": attempt_history,
                         },
                     ).body.decode("utf-8")
                 )
@@ -76,6 +79,7 @@ async def answer_question_view(request: Request, session_id: int, question_id: i
                         "session": session,
                         "question": dict(question),
                         "next_url": f"/sessions/{session_id}/summary",
+                        "attempt_history": attempt_history,
                     },
                 ).body.decode("utf-8")
             )
@@ -86,7 +90,7 @@ async def answer_question_view(request: Request, session_id: int, question_id: i
             render_template(
                 request,
                 "partials/score_card.html",
-                {"grade": {}, "missed_points": [], "session": session, "question": dict(question), "next_url": f"/sessions/{session_id}/summary"},
+                {"grade": {}, "missed_points": [], "session": session, "question": dict(question), "next_url": f"/sessions/{session_id}/summary", "attempt_history": attempt_history},
             ).body.decode("utf-8")
         )
     return RedirectResponse(f"/sessions/{session_id}/summary", status_code=303)

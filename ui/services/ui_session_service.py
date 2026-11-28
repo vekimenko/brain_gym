@@ -81,7 +81,7 @@ def answer_question(repo: Repo, question_id: int, answer_text: str, offline_grad
     if not answer:
         repo.mark_question_status(question_id, "skipped")
         return {"status": "skipped", "message": "Empty answer stored as skipped."}
-    attempt_id = repo.add_attempt(question_id, answer, 1)
+    attempt_id = repo.add_attempt(question_id, answer)
     ideal_answer = question["ideal_answer"] or ""
     if offline_grading:
         raw_points = question["key_points"] or "[]"

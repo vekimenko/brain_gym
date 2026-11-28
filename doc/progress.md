@@ -2,7 +2,7 @@
 
 ## Status
 - Started: 2026-11-11
-- Phase: Spaced-repetition scheduling complete; previous-answer history UI and remaining browser polish are next
+- Phase: Browser previous-answer history complete; local-grader mismatch detection is next
 - Current objective: keep the backend resilient, the browser flow coherent, and the weak-point summary useful for resumed sessions.
 
 ## Completed
@@ -25,10 +25,9 @@
 - Added CLI previous-answer history for live retries and offline resume prompts.
 
 ## In progress
-- Previous-answer history display remains an outstanding cross-flow feature for live, offline, review, and browser UI.
+- Browser answer forms now expose read-only prior answers, scores, metrics, feedback, and copy-and-adjust controls.
 
 ## Next steps
-1. Display previous-answer history in review prompts and browser answer forms.
+1. Expand the local grader with stronger mismatch detection for contradictions or missing required claims.
 2. Add richer browser-level transitions and analytics.
-3. Expand the local grader with stronger mismatch detection for contradictions or missing required claims.
-4. Continue validating the app against real question banks and answer examples.
+3. Continue validating the app against real question banks and answer examples.
