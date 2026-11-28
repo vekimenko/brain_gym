@@ -26,20 +26,33 @@ def run_review_mode(args: Any, repo: Repo | None = None) -> None:
     repo = repo or Repo()
 
     session_id = getattr(args, "session_id", None) or getattr(args, "resume_session_id", None)
-    if session_id is not None:
-        session = repo.get_session_by_id(int(session_id))
+    due_only = bool(getattr(args, "due_only", False))
+
+    if due_only:
+        queue = repo.get_due_review_queue(int(session_id) if session_id is not None else None, limit=12)
+        if not queue:
+            print("No weak points are due for review.")
+            return
+        session_id = int(queue[0]["session_id"])
+        session = repo.get_session_by_id(session_id)
         if session is None:
             raise ValueError(f"No session found for id={session_id}")
-    else:
-        session = repo.get_latest_session_with_grades()
-        if session is None:
-            raise ValueError("No graded session is available to review.")
-        session_id = int(session["id"])
-
-    weak_points = repo.get_session_weak_points(int(session_id), limit=12)
-    if not weak_points:
-        queue = repo.get_review_queue(int(session_id), limit=12)
         weak_points = [str(row["concept_key"]) for row in queue if row["concept_key"]]
+    else:
+        if session_id is not None:
+            session = repo.get_session_by_id(int(session_id))
+            if session is None:
+                raise ValueError(f"No session found for id={session_id}")
+        else:
+            session = repo.get_latest_session_with_grades()
+            if session is None:
+                raise ValueError("No graded session is available to review.")
+            session_id = int(session["id"])
+
+        weak_points = repo.get_session_weak_points(int(session_id), limit=12)
+        if not weak_points:
+            queue = repo.get_review_queue(int(session_id), limit=12)
+            weak_points = [str(row["concept_key"]) for row in queue if row["concept_key"]]
     if not weak_points:
         print("No missed points are available for review.")
         return

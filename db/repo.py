@@ -6,6 +6,7 @@ from typing import Any
 
 from app.config import get_db_path
 from services.review_service import aggregate_missed_points
+from services.scheduler import next_review_at, is_due, priority_for_schedule
 
 
 class Repo:
@@ -120,11 +121,11 @@ class Repo:
 
     def sync_review_queue(self, session_id: int, question_id: int, missed_points: list[str], overall_score: float) -> None:
         conn = self.connect()
-        now = __import__("time").strftime("%Y-%m-%d %H:%M:%S")
-        for raw_point in missed_points:
-            concept_key = str(raw_point).strip()
-            if not concept_key:
-                continue
+        now_dt = __import__("datetime").datetime.now()
+        now = now_dt.strftime("%Y-%m-%d %H:%M:%S")
+
+        concepts = [str(point).strip() for point in missed_points if str(point).strip()] 
+        for concept_key in concepts:
             existing = conn.execute(
                 "SELECT id, review_count, mastery_score FROM review_queue WHERE session_id = ? AND question_id = ? AND concept_key = ?",
                 (session_id, question_id, concept_key),
@@ -132,19 +133,36 @@ class Repo:
             if existing:
                 review_count = int(existing["review_count"] or 0) + 1
                 mastery_score = min(1.0, float(existing["mastery_score"] or 0) + max(0.0, (overall_score - 3.0) / 10.0))
-                priority_score = max(0.0, 5.0 - overall_score) * 2.0 + review_count
+                due = next_review_at(review_count, overall_score, now_dt)
+                priority_score = priority_for_schedule(overall_score, review_count)
                 conn.execute(
-                    "UPDATE review_queue SET priority_score = ?, due_at = NULL, last_reviewed_at = ?, review_count = ?, mastery_score = ?, status = ?, created_at = created_at WHERE id = ?",
-                    (priority_score, now, review_count, mastery_score, "mastered" if mastery_score >= 0.8 else "pending", existing["id"]),
+                    "UPDATE review_queue SET priority_score = ?, due_at = ?, last_reviewed_at = ?, review_count = ?, mastery_score = ?, status = ? WHERE id = ?",
+                    (priority_score, due.strftime("%Y-%m-%d %H:%M:%S"), now, review_count, mastery_score, "mastered" if mastery_score >= 0.8 else "pending", existing["id"]),
                 )
             else:
-                priority_score = max(0.0, 5.0 - overall_score) * 2.0 + 1.0
+                due = next_review_at(1, overall_score, now_dt)
+                priority_score = priority_for_schedule(overall_score, 1)
                 conn.execute(
                     """
                     INSERT INTO review_queue (session_id, question_id, concept_key, priority_score, due_at, last_reviewed_at, review_count, mastery_score, status, created_at)
-                    VALUES (?, ?, ?, ?, NULL, ?, 1, 0, 'pending', ?)
+                    VALUES (?, ?, ?, ?, ?, ?, 1, 0, 'pending', ?)
                     """,
-                    (session_id, question_id, concept_key, priority_score, now, now),
+                    (session_id, question_id, concept_key, priority_score, due.strftime("%Y-%m-%d %H:%M:%S"), now, now),
+                )
+
+        existing_items = conn.execute(
+            "SELECT id, review_count, mastery_score FROM review_queue WHERE question_id = ? AND status != 'mastered'",
+            (question_id,),
+        ).fetchall()
+        if not concepts:
+            for existing in existing_items:
+                review_count = int(existing["review_count"] or 0) + 1
+                mastery_score = min(1.0, float(existing["mastery_score"] or 0) + max(0.0, (overall_score - 3.0) / 10.0))
+                due = next_review_at(review_count, overall_score, now_dt)
+                priority_score = priority_for_schedule(overall_score, review_count)
+                conn.execute(
+                    "UPDATE review_queue SET priority_score = ?, due_at = ?, last_reviewed_at = ?, review_count = ?, mastery_score = ?, status = ? WHERE id = ?",
+                    (priority_score, due.strftime("%Y-%m-%d %H:%M:%S"), now, review_count, mastery_score, "mastered" if mastery_score >= 0.8 else "pending", existing["id"]),
                 )
         conn.commit()
         conn.close()
@@ -175,6 +193,36 @@ class Repo:
         query += " ORDER BY priority_score DESC, id DESC LIMIT ?"
         params.append(limit)
         rows = conn.execute(query, tuple(params)).fetchall()
+        conn.close()
+        return rows
+
+    def get_due_review_queue(self, session_id: int | None = None, limit: int = 20):
+        conn = self.connect()
+        query = "SELECT * FROM review_queue WHERE status != 'mastered'"
+        params: list[Any] = []
+        if session_id is not None:
+            query += " AND session_id = ?"
+            params.append(session_id)
+        query += " ORDER BY priority_score DESC, id DESC"
+        rows = conn.execute(query, tuple(params)).fetchall()
+        conn.close()
+        due_rows = [row for row in rows if is_due(row["due_at"])]
+        return due_rows[:limit]
+
+    def get_attempt_history(self, question_id: int):
+        conn = self.connect()
+        rows = conn.execute(
+            """
+            SELECT a.id AS attempt_id, a.attempt_no, a.answer_text, a.created_at,
+                   g.correctness, g.completeness, g.clarity, g.evidence_use,
+                   g.overall_score, g.missed_points, g.feedback, g.hint, g.created_at AS grade_created_at
+            FROM attempts a
+            LEFT JOIN grades g ON g.attempt_id = a.id
+            WHERE a.question_id = ?
+            ORDER BY a.attempt_no DESC, a.id DESC
+            """,
+            (question_id,),
+        ).fetchall()
         conn.close()
         return rows
 

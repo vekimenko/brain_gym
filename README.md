@@ -67,7 +67,10 @@ Example:
 
 ```bash
 uv run python brain_gym_app.py --mode review --session-id 12
+uv run python brain_gym_app.py --mode review --due-only
 ```
+
+Due-only review uses the 1, 3, 7, 14, and 30-day spaced-repetition intervals.
 
 ### Web UI (FastAPI + HTMX)
 The project includes a lightweight browser UI built on top of the same backend and SQLite persistence as the CLI:
@@ -126,6 +129,7 @@ uv run python brain_gym_app.py --mode offline --file article.txt --questions 5 -
 uv run python brain_gym_app.py --mode offline --file article.txt --questions 5 --offline-grading
 uv run python brain_gym_app.py --mode offline --session-id 12 --offline-grading
 uv run python brain_gym_app.py --mode review --session-id 12
+uv run python brain_gym_app.py --mode review --due-only
 uv run python brain_gym_app.py --help
 ```
 
@@ -178,7 +182,7 @@ Implemented:
 - CLI weak-point review mode with persistent prioritized review queue entries
 
 Planned next:
-- spaced repetition scheduling
+- spaced-repetition scheduling with 1, 3, 7, 14, and 30-day intervals
 - stronger weak-point queue generation from offline misses
 - mixed-mode launch flow
 - additional browser polish for multi-question batch transitions and richer analytics

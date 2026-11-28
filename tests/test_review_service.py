@@ -4,6 +4,7 @@ import unittest
 
 from db.repo import Repo
 from services.review_service import aggregate_missed_points, normalize_missed_points
+from services.scheduler import next_review_at, is_due, REVIEW_INTERVAL_DAYS
 
 
 class ReviewServiceTests(unittest.TestCase):
@@ -17,6 +18,23 @@ class ReviewServiceTests(unittest.TestCase):
             '["cause", "Timeline"]',
         ])
         self.assertEqual(result[0], "Cause")
+
+
+class SchedulerTests(unittest.TestCase):
+    def test_next_review_uses_interval_after_success_or_failure(self):
+        from datetime import datetime
+        now = datetime(2026, 11, 28, 12, 0, 0)
+        weak_due = next_review_at(1, 2.0, now)
+        strong_due = next_review_at(2, 4.5, now)
+        self.assertEqual((weak_due - now).days, REVIEW_INTERVAL_DAYS[0])
+        self.assertEqual((strong_due - now).days, REVIEW_INTERVAL_DAYS[2])
+
+    def test_is_due_handles_past_and_missing_dates(self):
+        from datetime import datetime
+        now = datetime(2026, 11, 28, 12, 0, 0)
+        self.assertTrue(is_due("2026-11-27 12:00:00", now))
+        self.assertFalse(is_due("2026-11-29 12:00:00", now))
+        self.assertTrue(is_due(None, now))
 
 
 class ReviewQueueRepoTests(unittest.TestCase):
@@ -54,6 +72,15 @@ class ReviewQueueRepoTests(unittest.TestCase):
         self.assertEqual(len(queue), 2)
         weak_points = self.repo.get_session_weak_points(1)
         self.assertIn("Cause", weak_points)
+        conn = sqlite3.connect(self.db_path)
+        conn.execute("UPDATE review_queue SET due_at = '2020-01-01 00:00:00'")
+        conn.commit()
+        conn.close()
+        due_items = self.repo.get_due_review_queue(1)
+        self.assertEqual(len(due_items), 2)
+        history = self.repo.get_attempt_history(1)
+        self.assertEqual(len(history), 1)
+        self.assertEqual(history[0]["answer_text"], "My answer")
 
 
 if __name__ == "__main__":

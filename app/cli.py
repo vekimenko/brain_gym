@@ -19,4 +19,5 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--offline-grading", action="store_true", help="Use local sentence-embedding grading instead of LLM grading for offline answers")
     parser.add_argument("--model", help="Generation model override")
     parser.add_argument("--grade-model", help="Grading model override")
+    parser.add_argument("--due-only", action="store_true", help="In review mode, include only weak points whose next review date is due")
     return parser

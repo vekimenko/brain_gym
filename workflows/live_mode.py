@@ -60,6 +60,13 @@ def run_live_mode(args: Any, repo: Repo | None = None) -> None:
         repo.mark_question_status(qid, "answered")
         print_score_summary(grade)
         focus = list(grade.get("missed_points", []))
+        history = repo.get_attempt_history(qid)
+        if history:
+            print("  Previous answers:")
+            for attempt in history:
+                score = attempt["overall_score"]
+                score_text = "unscored" if score is None else f"{float(score):.1f}/5"
+                print(f"  [{attempt['attempt_no']}] {score_text}: {attempt['answer_text']}")
 
         if float(grade.get("overall_score", 0) or 0) >= target_score:
             print("Target score reached. Nice work.")

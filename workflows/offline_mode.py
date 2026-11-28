@@ -126,6 +126,13 @@ def run_offline_mode(args: Any, repo: Repo | None = None) -> None:
             "key_points": json.loads(row["key_points"]) if row["key_points"] else [],
         }
         print(f"\n[{question.get('level', 'recall').upper()}] {question['question']}")
+        history = repo.get_attempt_history(row["id"])
+        if history:
+            print("Previous answers:")
+            for attempt in history:
+                score = attempt["overall_score"]
+                score_text = "unscored" if score is None else f"{float(score):.1f}/5"
+                print(f"  [{attempt['attempt_no']}] {score_text}: {attempt['answer_text']}")
         answer = input("Your answer > ").strip()
         if not answer:
             repo.mark_question_status(row["id"], "skipped")
