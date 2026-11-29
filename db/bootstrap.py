@@ -178,6 +178,7 @@ def default_config() -> dict:
         "dialog_max_turns": 3,
         "dialog_min_improvement": 0.25,
         "dialog_tone": "supportive",
+        "deep_discussion_enabled": False,
     }
 
 

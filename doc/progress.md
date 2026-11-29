@@ -32,6 +32,7 @@
 - Added CLI mixed mode to generate one bank and choose live or offline practice.
 - Added browser due-review launch, mode-aware session creation, dashboard navigation, and JSON API endpoints.
 - Migrated the browser application to a production React/Vite SPA with learning-dashboard navigation.
+- Added feature-flagged, source-grounded deep discussion prompts after completed or skipped coaching loops.
 
 ## Next steps
 1. Continue validating live/offline/mixed/review flows against real question banks and answer examples.

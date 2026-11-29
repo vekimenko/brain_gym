@@ -4,7 +4,7 @@ import unittest
 
 from app.cli import build_parser
 from db.repo import Repo
-from services.dialog_service import build_coach_message, calculate_improvement, decide_dialog_action, is_strong_answer
+from services.dialog_service import build_coach_message, build_discussion_prompt, build_discussion_summary, calculate_improvement, decide_dialog_action, deep_discussion_enabled, is_strong_answer
 
 
 class DialogServiceTests(unittest.TestCase):
@@ -45,11 +45,24 @@ class DialogServiceTests(unittest.TestCase):
         self.assertEqual(turn_type, "nudge")
 
     def test_parser_accepts_dialog_options(self):
-        args = build_parser().parse_args(["--mode", "live", "--text", "Article", "--dialog", "--dialog-max-turns", "5", "--dialog-min-improvement", "0.4", "--dialog-tone", "direct"])
+        args = build_parser().parse_args(["--mode", "live", "--text", "Article", "--dialog", "--dialog-max-turns", "5", "--dialog-min-improvement", "0.4", "--dialog-tone", "direct", "--deep-discussion"])
         self.assertTrue(args.dialog)
         self.assertEqual(args.dialog_max_turns, 5)
         self.assertEqual(args.dialog_min_improvement, 0.4)
         self.assertEqual(args.dialog_tone, "direct")
+        self.assertTrue(args.deep_discussion)
+
+    def test_deep_discussion_feature_flag_and_source_grounding(self):
+        self.assertTrue(deep_discussion_enabled({"deep_discussion_enabled": True}))
+        self.assertFalse(deep_discussion_enabled({"deep_discussion_enabled": False}))
+        prompt = build_discussion_prompt(
+            {"question_text": "Why did rates rise?"},
+            {"missed_points": ["Central bank policy"]},
+        )
+        self.assertIn("article", prompt)
+        self.assertIn("Central bank policy", prompt)
+        summary = build_discussion_summary({"question_text": "Why did rates rise?"}, "Higher rates reduce demand")
+        self.assertIn("Higher rates reduce demand", summary)
 
 
 class DialogRepoTests(unittest.TestCase):

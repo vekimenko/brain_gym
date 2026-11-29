@@ -31,6 +31,7 @@ def create_session_from_form(repo: Repo, form: dict[str, Any], offline_grading: 
             "dialog_max_turns": max(1, int(form.get("dialog_max_turns", 3) or 3)),
             "dialog_min_improvement": float(form.get("dialog_min_improvement", 0.25) or 0.25),
             "dialog_tone": form.get("dialog_tone", "supportive"),
+            "deep_discussion_enabled": bool(form.get("deep_discussion", False)),
         },
     )
     batch = generate_question_bank(client, generate_model, article, int(form.get("questions", 5) or 5), [])

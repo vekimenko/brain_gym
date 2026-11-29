@@ -85,7 +85,7 @@ function SessionRow({ session }) {
 
 function NewSession() {
   const navigate = useNavigate()
-  const [form, setForm] = useState({ url:'', youtube:'', file:'', text:'', questions:5, offline_grading:false, mode:'offline', practice_mode:'offline', dialog:false, dialog_max_turns:3, dialog_min_improvement:0.25, dialog_tone:'supportive' })
+  const [form, setForm] = useState({ url:'', youtube:'', file:'', text:'', questions:5, offline_grading:false, mode:'offline', practice_mode:'offline', dialog:false, dialog_max_turns:3, dialog_min_improvement:0.25, dialog_tone:'supportive', deep_discussion:false })
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const update = event => setForm({ ...form, [event.target.name]: event.target.type === 'checkbox' ? event.target.checked : event.target.value })
@@ -117,7 +117,7 @@ function NewSession() {
         <label>Questions per round<input type="number" name="questions" min="1" max="20" value={form.questions} onChange={update}/></label>
         <label className="toggle-row"><span><strong>Offline grading</strong><small>Grade locally, without an API call</small></span><input type="checkbox" name="offline_grading" checked={form.offline_grading} onChange={update}/></label>
         <label className="toggle-row"><span><strong>Adaptive dialog</strong><small>Nudge weak answers and allow revisions</small></span><input type="checkbox" name="dialog" checked={form.dialog} onChange={update}/></label>
-        {form.dialog && <><label>Coach turns<input type="number" name="dialog_max_turns" min="1" max="10" value={form.dialog_max_turns} onChange={update}/></label><label>Coach tone<select name="dialog_tone" value={form.dialog_tone} onChange={update}><option value="supportive">Supportive</option><option value="direct">Direct</option></select></label></>}
+        {form.dialog && <><label>Coach turns<input type="number" name="dialog_max_turns" min="1" max="10" value={form.dialog_max_turns} onChange={update}/></label><label>Coach tone<select name="dialog_tone" value={form.dialog_tone} onChange={update}><option value="supportive">Supportive</option><option value="direct">Direct</option></select></label><label className="toggle-row"><span><strong>Deep discussion</strong><small>Continue with a source-grounded follow-up after coaching</small></span><input type="checkbox" name="deep_discussion" checked={form.deep_discussion} onChange={update}/></label></>}
         {error && <div className="error-message">{error}</div>}<button className="primary-button full-button" disabled={busy}>{busy ? 'Preparing…' : <><Play size={17}/> Generate session</>}</button>
       </aside>
     </form>
@@ -136,6 +136,7 @@ function Question() {
   useEffect(() => { setResult(null); setAnswer(''); api(`/sessions/${sessionId}/questions/${questionId}`).then(setData).catch(err => setError(err.message)) }, [sessionId, questionId])
   const submit = async event => { event.preventDefault(); setBusy(true); setError(''); try { const response = await api(`/sessions/${sessionId}/questions/${questionId}/answer`, { method:'POST', body:JSON.stringify({answer}) }); setResult(response); setData(previous => previous ? {...previous, attempt_history:response.attempt_history, dialog_state:response.dialog_state, dialog_turns:response.dialog_turns} : previous) } catch (err) { setError(err.message) } finally { setBusy(false) } }
   const skipDialog = async () => { setBusy(true); setError(''); try { const response = await api(`/sessions/${sessionId}/questions/${questionId}/dialog/skip`, {method:'POST', body:'{}'}); setResult(response); setData(previous => previous ? {...previous, dialog_state:response.dialog_state, dialog_turns:response.dialog_turns} : previous) } catch (err) { setError(err.message) } finally { setBusy(false) } }
+  const startDiscussion = async () => { setBusy(true); setError(''); try { const response = await api(`/sessions/${sessionId}/questions/${questionId}/dialog/discuss`, {method:'POST', body:JSON.stringify({})}); setResult(response); setData(previous => previous ? {...previous, dialog_state:response.dialog_state, dialog_turns:response.dialog_turns} : previous) } catch (err) { setError(err.message) } finally { setBusy(false) } }
   const copyAnswer = text => { setAnswer(text); document.querySelector('.answer-input')?.focus() }
   if (error) return <div className="card state-card"><h2>Unable to open question</h2><p>{error}</p></div>
   if (!data) return <div className="loading-state"><span/>Loading question…</div>
@@ -144,7 +145,7 @@ function Question() {
     <PageHeader eyebrow={`Session ${sessionId}`} title="Active recall" action={<Link className="back-button" to={`/sessions/${sessionId}/summary`}>Summary <ArrowRight size={17}/></Link>} />
     <div className="question-layout">
       <section className="card question-card"><div className="question-meta"><span className="pill">{question.level}</span><span>Question {question.question_index}</span></div><h2>{question.question_text}</h2>
-        {result && <ScoreCard grade={result.grade}/>}{(result?.dialog || data.dialog_turns?.length) && <CoachCard result={result} turns={data.dialog_turns} onSkip={skipDialog} busy={busy}/>}<form onSubmit={submit}>
+        {result && <ScoreCard grade={result.grade}/>}{(result?.dialog || data.dialog_turns?.length) && <CoachCard result={result} turns={data.dialog_turns} onSkip={skipDialog} onDiscuss={startDiscussion} busy={busy}/>}<form onSubmit={submit}>
           <label>Your answer<textarea className="answer-input" value={answer} onChange={event => setAnswer(event.target.value)} rows={8} placeholder="Explain the idea in your own words…" required/></label>
           <div className="answer-actions"><button className="primary-button" disabled={busy}>{busy ? 'Scoring…' : <><Check size={18}/> Submit answer</>}</button>{result?.next_question_id && <button type="button" className="secondary-button" onClick={() => navigate(`/sessions/${sessionId}/questions/${result.next_question_id}`)}>Next question <ArrowRight size={16}/></button>}{result && !result.next_question_id && <button type="button" className="secondary-button" onClick={() => navigate(`/sessions/${sessionId}/summary`)}>View summary <Trophy size={16}/></button>}</div>
         </form>
@@ -160,14 +161,16 @@ function ScoreCard({ grade = {} }) {
   return <article className="score-card"><div className="score-overview"><span className="score-ring">{Number(grade.overall_score||0).toFixed(1)}</span><div><p>Overall score</p><strong>{Number(grade.overall_score||0)>=4?'Strong answer':Number(grade.overall_score||0)>=3?'Good foundation':'Needs another pass'}</strong></div></div><div className="score-metrics">{metrics.map(([name,value]) => <div key={name}><span>{name}</span><strong>{Number(value||0).toFixed(1)}</strong><i><b style={{width:`${Math.min(100,Number(value||0)*20)}%`}}/></i></div>)}</div>{grade.feedback&&<p className="feedback"><Sparkles size={16}/>{grade.feedback}</p>}</article>
 }
 
-function CoachCard({ result, turns = [], onSkip, busy }) {
+function CoachCard({ result, turns = [], onSkip, onDiscuss, busy }) {
   const dialog = result?.dialog
   const coachTurns = turns.filter(turn => turn.role === 'coach')
   const latest = dialog || coachTurns[coachTurns.length - 1]
   const message = dialog?.message || latest?.content
   if (!message) return null
   const active = dialog?.status === 'active' || dialog?.phase === 'nudge' || dialog?.phase === 'hint' || dialog?.phase === 'guided_clue'
-  return <article className="coach-card"><div className="coach-heading"><span className="glow-icon"><Sparkles/></span><div><p className="eyebrow">Coach</p><strong>{dialog?.phase?.replace('_',' ') || 'Dialog'}</strong></div>{typeof dialog?.remaining_turns === 'number' && <span className="pill">{dialog.remaining_turns} revisions left</span>}</div><p>{message}</p>{active && <button type="button" className="secondary-button" onClick={onSkip} disabled={busy}>Skip & continue</button>}</article>
+  const completed = dialog?.status === 'completed' || dialog?.status === 'skipped' || dialog?.phase === 'turn_limit' || dialog?.phase === 'skipped'
+  const discussionActive = dialog?.phase === 'discussion'
+  return <article className="coach-card"><div className="coach-heading"><span className="glow-icon"><Sparkles/></span><div><p className="eyebrow">Coach</p><strong>{dialog?.phase?.replace('_',' ') || 'Dialog'}</strong></div>{typeof dialog?.remaining_turns === 'number' && <span className="pill">{dialog.remaining_turns} revisions left</span>}</div><p>{message}</p>{active && <button type="button" className="secondary-button" onClick={onSkip} disabled={busy}>Skip & continue</button>}{completed && onDiscuss && <button type="button" className="secondary-button" onClick={onDiscuss} disabled={busy}>{discussionActive ? 'Start another prompt' : 'Explore deeper'}</button>}</article>
 }
 
 function DueReviews() {

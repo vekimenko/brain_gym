@@ -8,7 +8,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
 from db.repo import Repo
-from services.dialog_service import decide_dialog_action
+from services.dialog_service import build_discussion_prompt, build_discussion_summary, decide_dialog_action, deep_discussion_enabled
 from ui.services.ui_session_service import answer_question, create_session_from_form, get_session_summary
 
 router = APIRouter(prefix="/api", tags=["api"])
@@ -27,6 +27,7 @@ class CreateSessionRequest(BaseModel):
     dialog_max_turns: int = 3
     dialog_min_improvement: float = 0.25
     dialog_tone: str = "supportive"
+    deep_discussion: bool = False
 
 
 @router.post("/sessions")
@@ -58,6 +59,10 @@ async def api_session_summary(session_id: int):
 
 class AnswerRequest(BaseModel):
     answer: str
+
+
+class DiscussionRequest(BaseModel):
+    message: str | None = None
 
 
 @router.get("/sessions/{session_id}/questions/{question_id}")
@@ -192,6 +197,51 @@ async def api_skip_dialog(session_id: int, question_id: int):
         "status": "skipped",
         "phase": "skipped",
         "next_question_id": next_question["id"] if next_question else None,
+        "dialog_state": dict(repo.get_dialog_state(session_id, question_id)),
+        "dialog_turns": [dict(row) for row in repo.get_dialog_turns(session_id, question_id)],
+    }
+
+
+@router.post("/sessions/{session_id}/questions/{question_id}/dialog/discuss")
+async def api_deep_discussion(session_id: int, question_id: int, payload: DiscussionRequest):
+    repo = Repo()
+    session = repo.get_session_by_id(session_id)
+    question = repo.get_question_by_id(question_id)
+    if session is None:
+        raise HTTPException(status_code=404, detail="Session not found")
+    if question is None or question["session_id"] != session_id:
+        raise HTTPException(status_code=404, detail="Question not found")
+
+    try:
+        config = json.loads(session["config_json"] or "{}")
+    except Exception:
+        config = {}
+    if not deep_discussion_enabled(config):
+        raise HTTPException(status_code=403, detail="Deep discussion is not enabled")
+
+    state = repo.get_dialog_state(session_id, question_id)
+    if state is None or state["status"] not in {"completed", "skipped"}:
+        raise HTTPException(status_code=409, detail="Complete or skip the coaching loop before deep discussion")
+
+    hint_level = int(state["hint_level"] if state else 0)
+    if payload.message:
+        repo.add_dialog_turn(session_id, question_id, "user", "discussion", payload.message.strip(), hint_level)
+
+    grade = repo.get_question_latest_grade(question_id)
+    grade_dict = dict(grade) if grade else None
+    if payload.message:
+        message = build_discussion_summary(dict(question), payload.message)
+        turn_type = "discussion_summary"
+    else:
+        message = build_discussion_prompt(dict(question), grade_dict)
+        turn_type = "discussion"
+    repo.add_dialog_turn(session_id, question_id, "coach", turn_type, message, hint_level)
+
+    return {
+        "status": "active",
+        "phase": "discussion",
+        "message": message,
+        "turn_type": turn_type,
         "dialog_state": dict(repo.get_dialog_state(session_id, question_id)),
         "dialog_turns": [dict(row) for row in repo.get_dialog_turns(session_id, question_id)],
     }

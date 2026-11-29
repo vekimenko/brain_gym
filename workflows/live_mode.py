@@ -31,6 +31,7 @@ def run_live_mode(args: Any, repo: Repo | None = None) -> None:
             "dialog_max_turns": getattr(args, "dialog_max_turns", 3),
             "dialog_min_improvement": getattr(args, "dialog_min_improvement", 0.25),
             "dialog_tone": getattr(args, "dialog_tone", "supportive"),
+            "deep_discussion_enabled": bool(getattr(args, "deep_discussion", False)),
         },
     )
     print(f"Live session started (session_id={session_id}).")

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 from typing import Any, Iterable
 
 
@@ -141,3 +142,43 @@ def decide_dialog_action(
         "message": message,
         "turn_type": turn_type,
     }
+
+
+def deep_discussion_enabled(config: dict[str, Any] | None = None) -> bool:
+    if config and "deep_discussion_enabled" in config:
+        return bool(config["deep_discussion_enabled"])
+    return os.environ.get("DEEP_DISCUSSION_ENABLED", "").strip().lower() in {"1", "true", "yes", "on"}
+
+
+def build_discussion_prompt(
+    question: dict[str, Any],
+    grade: dict[str, Any] | None = None,
+) -> str:
+    missed = (grade or {}).get("missed_points", []) or []
+    if isinstance(missed, str):
+        try:
+            missed = json.loads(missed)
+        except json.JSONDecodeError:
+            missed = [missed]
+    missed = [str(point).strip() for point in missed if str(point).strip()]
+    if missed:
+        focus = missed[0]
+        return (
+            f"Use a specific detail from the article to justify or challenge this answer: "
+            f"{question.get('question_text', '').strip()} Pay particular attention to {focus}."
+        )
+    return (
+        f"Use a specific detail from the article to justify or challenge this answer: "
+        f"{question.get('question_text', '').strip()} What evidence would change your conclusion?"
+    )
+
+
+def build_discussion_summary(question: dict[str, Any], user_message: str) -> str:
+    clean = " ".join(str(user_message).split())
+    if not clean:
+        return "Discussion ended. Return to the article and identify one claim plus the evidence supporting it."
+    return (
+        f"Discussion checkpoint: you considered '{clean[:240]}'. "
+        f"One next step is to separate the article's central claim from the supporting evidence for: "
+        f"{question.get('question_text', '').strip()}"
+    )

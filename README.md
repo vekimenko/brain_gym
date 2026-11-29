@@ -205,7 +205,7 @@ Implemented:
 Planned next:
 - adaptive dialog nudges and capped hint escalation for weak answers
 - resumable dialog state and dialog turn history
-- optional deep-discussion follow-ups grounded in the article
+- feature-flagged deep-discussion follow-ups grounded in the article
 - future multi-persona tutor/peer conversations with a moderator and user controls
 - spaced-repetition scheduling with 1, 3, 7, 14, and 30-day intervals
 - stronger weak-point queue generation from offline misses
