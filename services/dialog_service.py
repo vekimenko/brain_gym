@@ -214,17 +214,23 @@ def build_persona_turn(
     return message, f"persona_{persona}"
 
 
+def normalize_persona_selection(personas: Iterable[str] | None) -> list[str]:
+    requested = list(dict.fromkeys(str(name).strip().lower() for name in (personas or []) if str(name).strip()))
+    allowed = [name for name in ("tutor", "peer", "challenger") if name in requested]
+    return allowed or ["tutor", "peer", "challenger"]
+
+
 def moderate_persona_round(
     question: dict[str, Any],
     grade: dict[str, Any] | None,
     personas: Iterable[str],
     user_message: str | None = None,
+    max_turns: int = 3,
 ) -> list[dict[str, str]]:
-    allowed = [name for name in ("tutor", "peer", "challenger") if name in set(personas)]
-    if not allowed:
-        allowed = ["tutor", "peer", "challenger"]
+    allowed = normalize_persona_selection(personas)
+    turn_limit = max(1, int(max_turns or 1))
     turns = []
-    for persona in allowed:
+    for persona in allowed[:turn_limit]:
         content, turn_type = build_persona_turn(persona, question, grade, user_message)
         turns.append({"persona": persona, "role": persona, "turn_type": turn_type, "content": content})
     return turns

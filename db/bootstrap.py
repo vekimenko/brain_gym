@@ -180,6 +180,8 @@ def default_config() -> dict:
         "dialog_tone": "supportive",
         "deep_discussion_enabled": False,
         "multi_persona_enabled": False,
+        "multi_persona_selection": ["tutor", "peer", "challenger"],
+        "multi_persona_max_turns": 3,
     }
 
 

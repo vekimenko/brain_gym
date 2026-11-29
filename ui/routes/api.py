@@ -29,6 +29,8 @@ class CreateSessionRequest(BaseModel):
     dialog_tone: str = "supportive"
     deep_discussion: bool = False
     multi_persona: bool = False
+    persona_selection: list[str] = ["tutor", "peer", "challenger"]
+    persona_max_turns: int = 3
 
 
 @router.post("/sessions")
@@ -68,7 +70,8 @@ class DiscussionRequest(BaseModel):
 
 class PersonaRequest(BaseModel):
     message: str | None = None
-    personas: list[str] = ["tutor", "peer", "challenger"]
+    personas: list[str] = []
+    max_turns: int = 0
 
 
 @router.get("/sessions/{session_id}/questions/{question_id}")
@@ -280,7 +283,15 @@ async def api_multi_persona_discussion(session_id: int, question_id: int, payloa
 
     grade = repo.get_question_latest_grade(question_id)
     grade_dict = dict(grade) if grade else None
-    persona_turns = moderate_persona_round(dict(question), grade_dict, payload.personas, payload.message)
+    selected_personas = payload.personas or config.get("multi_persona_selection") or ["tutor", "peer", "challenger"]
+    max_turns = payload.max_turns if payload.max_turns > 0 else int(config.get("multi_persona_max_turns", 3) or 3)
+    persona_turns = moderate_persona_round(
+        dict(question),
+        grade_dict,
+        selected_personas,
+        payload.message,
+        max_turns=max_turns,
+    )
     for persona_turn in persona_turns:
         repo.add_dialog_turn(
             session_id,

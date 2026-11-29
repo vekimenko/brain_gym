@@ -40,5 +40,5 @@
 2. Plan adaptive dialog mode in implementation docs: persist coaching state and turn traces, escalate hints only after weak attempts, and keep the loop resumable.
 3. Implement dialog mode first in CLI/live and FastAPI/React, then add controlled deep discussion.
 4. Define persona interfaces and a moderator contract for later multi-persona, close-friends-style chats.
-5. Extend the persona MVP with configurable persona selection and moderator orchestration.
+5. Persona MVP supports configurable persona selection and moderator turn limits across CLI/API/session configuration. ✅
 6. Add desktop packaging or richer browser personalization only if product demand grows.

@@ -33,6 +33,8 @@ def run_live_mode(args: Any, repo: Repo | None = None) -> None:
             "dialog_tone": getattr(args, "dialog_tone", "supportive"),
             "deep_discussion_enabled": bool(getattr(args, "deep_discussion", False)),
             "multi_persona_enabled": bool(getattr(args, "multi_persona", False)),
+            "multi_persona_selection": getattr(args, "persona", None) or ["tutor", "peer", "challenger"],
+            "multi_persona_max_turns": max(1, int(getattr(args, "persona_max_turns", 3) or 3)),
         },
     )
     print(f"Live session started (session_id={session_id}).")
