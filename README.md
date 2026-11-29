@@ -72,8 +72,8 @@ uv run python brain_gym_app.py --mode review --due-only
 
 Due-only review uses the 1, 3, 7, 14, and 30-day spaced-repetition intervals.
 
-### Web UI (FastAPI + HTMX)
-The project includes a lightweight browser UI built on top of the same backend and SQLite persistence as the CLI:
+### Web UI (React + FastAPI)
+The project includes a modern React browser UI built on FastAPI and SQLite. The production React bundle is served directly by Uvicorn:
 
 ```bash
 uv run uvicorn ui.main:app --reload
@@ -84,7 +84,7 @@ Then open:
 - `http://localhost:8000/sessions/resume` to continue an in-progress session
 - `http://localhost:8000/sessions/{session_id}/summary` to review analytics
 
-The UI is intentionally thin: it invokes the existing backend services rather than duplicating the study logic in JavaScript.
+For frontend development, use `npm run dev` from `ui/frontend`; the Vite server proxies `/api` to Uvicorn on port 8000. The UI invokes the existing backend services rather than duplicating study logic in JavaScript.
 
 ### Mixed mode
 A future-mode option that allows the user to generate one bank and then choose whether to practice live, offline, or review weak points.

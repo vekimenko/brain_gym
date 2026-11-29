@@ -57,14 +57,12 @@ async def answer_question_view(request: Request, session_id: int, question_id: i
                     render_template(
                         request,
                         "partials/score_card.html",
-                        {
-                            "grade": current_grade,
-                            "missed_points": missed_points,
-                            "session": session,
-                            "question": current_question,
-                            "next_url": f"/sessions/{session_id}/questions/{next_question['id']}",
-                            "attempt_history": attempt_history,
-                        },
+                        grade=current_grade,
+                        missed_points=missed_points,
+                        session=session,
+                        question=current_question,
+                        next_url=f"/sessions/{session_id}/questions/{next_question['id']}",
+                        attempt_history=attempt_history,
                     ).body.decode("utf-8")
                 )
             return RedirectResponse(f"/sessions/{session_id}/questions/{next_question['id']}", status_code=303)
@@ -73,14 +71,12 @@ async def answer_question_view(request: Request, session_id: int, question_id: i
                 render_template(
                     request,
                     "partials/score_card.html",
-                    {
-                        "grade": current_grade,
-                        "missed_points": missed_points,
-                        "session": session,
-                        "question": dict(question),
-                        "next_url": f"/sessions/{session_id}/summary",
-                        "attempt_history": attempt_history,
-                    },
+                    grade=current_grade,
+                    missed_points=missed_points,
+                    session=session,
+                    question=dict(question),
+                    next_url=f"/sessions/{session_id}/summary",
+                    attempt_history=attempt_history,
                 ).body.decode("utf-8")
             )
         return RedirectResponse(f"/sessions/{session_id}/summary", status_code=303)
@@ -90,7 +86,12 @@ async def answer_question_view(request: Request, session_id: int, question_id: i
             render_template(
                 request,
                 "partials/score_card.html",
-                {"grade": {}, "missed_points": [], "session": session, "question": dict(question), "next_url": f"/sessions/{session_id}/summary", "attempt_history": attempt_history},
+                grade={},
+                missed_points=[],
+                session=session,
+                question=dict(question),
+                next_url=f"/sessions/{session_id}/summary",
+                attempt_history=attempt_history,
             ).body.decode("utf-8")
         )
     return RedirectResponse(f"/sessions/{session_id}/summary", status_code=303)

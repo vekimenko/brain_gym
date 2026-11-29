@@ -5,3 +5,6 @@ tmp_whisper.py
 .venv
 __pycache__/
 /txt/
+/ui/frontend/dist/
+/ui/frontend/node_modules/
+/ui/frontend/public/

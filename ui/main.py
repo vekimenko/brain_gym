@@ -2,23 +2,22 @@ from __future__ import annotations
 
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse
 
-from ui.routes.home import router as home_router
-from ui.routes.questions import router as questions_router
-from ui.routes.sessions import router as sessions_router
-from ui.routes.summary import router as summary_router
+from app.config import load_env
+
+load_env()
+
 from ui.routes.api import router as api_router
 
 app = FastAPI(title="Brain Gym UI", version="0.1.0")
 app.mount("/static", StaticFiles(directory="ui/static"), name="static")
+app.mount("/assets", StaticFiles(directory="ui/frontend/dist/assets"), name="react-assets")
 
-app.include_router(home_router)
-app.include_router(sessions_router)
-app.include_router(questions_router)
-app.include_router(summary_router)
 app.include_router(api_router)
 
 
-@app.get("/")
-async def root():
-    return {"message": "Brain Gym UI is running"}
+@app.get("/{full_path:path}")
+async def react_app(full_path: str):
+    index_file = "ui/frontend/dist/index.html"
+    return FileResponse(index_file)

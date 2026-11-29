@@ -1,3 +1,4 @@
+import os
 import unittest
 
 from fastapi.testclient import TestClient
@@ -6,6 +7,17 @@ from ui.main import app
 
 
 class WebInterfaceTests(unittest.TestCase):
+    def test_root_dotenv_is_loaded(self):
+        from app.config import load_env
+        os.environ.pop("LLM_API_KEY", None)
+        os.environ.pop("OPENAI_API_KEY", None)
+        load_env()
+        self.assertTrue(os.environ.get("LLM_API_KEY") or os.environ.get("OPENAI_API_KEY"))
+
+        from services.llm_client import make_client
+        client = make_client()
+        self.assertIsNotNone(client)
+
     def setUp(self):
         self.client = TestClient(app)
 
@@ -13,7 +25,7 @@ class WebInterfaceTests(unittest.TestCase):
         response = self.client.get("/")
         self.assertEqual(response.status_code, 200)
         self.assertIn("Brain Gym", response.text)
-        self.assertIn("Due reviews", response.text)
+        self.assertIn("/assets/", response.text)
 
     def test_resume_route(self):
         response = self.client.get("/sessions/resume")
@@ -22,6 +34,35 @@ class WebInterfaceTests(unittest.TestCase):
     def test_due_review_route(self):
         response = self.client.get("/sessions/review/due")
         self.assertEqual(response.status_code, 200)
+
+    def test_api_answer_route_returns_grade(self):
+        from db.repo import Repo
+        repo = Repo()
+        session_id = repo.create_session(
+            mode="offline",
+            source_type="text",
+            source_value="test",
+            article_text="Photosynthesis converts light into chemical energy.",
+            title="Template smoke test",
+            config={"offline_grading": True},
+        )
+        question_id = repo.add_question(
+            session_id,
+            1,
+            "recall",
+            "What does photosynthesis convert?",
+            "Light into chemical energy.",
+            None,
+            ["Light is converted into chemical energy."],
+        )
+        response = self.client.post(
+            f"/api/sessions/{session_id}/questions/{question_id}/answer",
+            json={"answer": "Photosynthesis converts light into chemical energy."},
+        )
+        self.assertEqual(response.status_code, 200)
+        body = response.json()
+        self.assertEqual(body["status"], "answered")
+        self.assertIn("overall_score", body["grade"])
 
     def test_api_session_list(self):
         response = self.client.get("/api/sessions")

@@ -19,7 +19,10 @@ def load_env() -> None:
         from dotenv import load_dotenv
     except ImportError:
         return
-    load_dotenv(PROJECT_ROOT / ".env", override=False)
+
+    env_path = PROJECT_ROOT / ".env"
+    if env_path.is_file():
+        load_dotenv(env_path, override=False)
 
 
 def get_llm_model(kind: str, explicit_model: str | None = None) -> str:

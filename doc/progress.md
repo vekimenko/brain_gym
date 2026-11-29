@@ -2,7 +2,7 @@
 
 ## Status
 - Started: 2026-11-11
-- Phase: Web interface and mixed-mode launch complete; ongoing real-world validation remains
+- Phase: React web interface migration complete; ongoing real-world validation remains
 - Current objective: keep the backend resilient, the browser flow coherent, and the weak-point summary useful for resumed sessions.
 
 ## Completed
@@ -30,6 +30,7 @@
 - Session summaries now include completion progress, rubric averages, strong-answer counts, and recent cross-session trends.
 - Added CLI mixed mode to generate one bank and choose live or offline practice.
 - Added browser due-review launch, mode-aware session creation, dashboard navigation, and JSON API endpoints.
+- Migrated the browser application to a production React/Vite SPA with learning-dashboard navigation.
 
 ## Next steps
 1. Continue validating live/offline/mixed/review flows against real question banks and answer examples.

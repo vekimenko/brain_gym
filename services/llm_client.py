@@ -11,6 +11,9 @@ from app.config import get_llm_model
 
 
 def make_client() -> OpenAI:
+    from app.config import load_env
+
+    load_env()
     api_key = os.environ.get("LLM_API_KEY") or os.environ.get("OPENAI_API_KEY")
     if not api_key:
         raise RuntimeError(
