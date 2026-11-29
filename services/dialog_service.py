@@ -173,6 +173,63 @@ def build_discussion_prompt(
     )
 
 
+PERSONA_DEFINITIONS = {
+    "tutor": {"label": "Tutor", "voice": "checks understanding and explains one missing link"},
+    "peer": {"label": "Peer", "voice": "restates the idea and compares with a plausible alternative"},
+    "challenger": {"label": "Challenger", "voice": "asks for the strongest evidence and a fair counterargument"},
+}
+
+
+def multi_persona_enabled(config: dict[str, Any] | None = None) -> bool:
+    if config and "multi_persona_enabled" in config:
+        return bool(config["multi_persona_enabled"])
+    return os.environ.get("MULTI_PERSONA_ENABLED", "").strip().lower() in {"1", "true", "yes", "on"}
+
+
+def build_persona_turn(
+    persona: str,
+    question: dict[str, Any],
+    grade: dict[str, Any] | None = None,
+    user_message: str | None = None,
+) -> tuple[str, str]:
+    persona = persona if persona in PERSONA_DEFINITIONS else "tutor"
+    definition = PERSONA_DEFINITIONS[persona]
+    missed = (grade or {}).get("missed_points", []) or []
+    if isinstance(missed, str):
+        try:
+            missed = json.loads(missed)
+        except json.JSONDecodeError:
+            missed = [missed]
+    focus = str(missed[0]).strip() if missed else "the central claim"
+    prompt = str(question.get("question_text", "")).strip()
+    clean_message = " ".join(str(user_message or "").split())
+
+    if persona == "tutor":
+        message = f"Tutor: If we use the article to answer '{prompt}', what exact detail supports or corrects your point about {focus}?"
+    elif persona == "peer":
+        opening = f"I hear you saying '{clean_message[:180]}'." if clean_message else "Here is my shared read."
+        message = f"Peer: {opening} Could {focus} also be explained by another detail in the article?"
+    else:
+        message = f"Challenger: What is the strongest source-based evidence against '{focus}', and how would you answer it?"
+    return message, f"persona_{persona}"
+
+
+def moderate_persona_round(
+    question: dict[str, Any],
+    grade: dict[str, Any] | None,
+    personas: Iterable[str],
+    user_message: str | None = None,
+) -> list[dict[str, str]]:
+    allowed = [name for name in ("tutor", "peer", "challenger") if name in set(personas)]
+    if not allowed:
+        allowed = ["tutor", "peer", "challenger"]
+    turns = []
+    for persona in allowed:
+        content, turn_type = build_persona_turn(persona, question, grade, user_message)
+        turns.append({"persona": persona, "role": persona, "turn_type": turn_type, "content": content})
+    return turns
+
+
 def build_discussion_summary(question: dict[str, Any], user_message: str) -> str:
     clean = " ".join(str(user_message).split())
     if not clean:

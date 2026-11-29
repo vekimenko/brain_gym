@@ -201,12 +201,13 @@ Implemented:
 - inline score feedback and improved resume / summary UX
 - CLI weak-point review mode with persistent prioritized review queue entries
 - Adaptive dialog state/turn persistence shared by CLI and React/FastAPI coaching panels
+- Opt-in multi-persona discussion rounds with Tutor, Peer, and Challenger voices
 
 Planned next:
 - adaptive dialog nudges and capped hint escalation for weak answers
 - resumable dialog state and dialog turn history
 - feature-flagged deep-discussion follow-ups grounded in the article
-- future multi-persona tutor/peer conversations with a moderator and user controls
+- richer multi-persona personalization and live moderator orchestration beyond the MVP persona round
 - spaced-repetition scheduling with 1, 3, 7, 14, and 30-day intervals
 - stronger weak-point queue generation from offline misses
 - mixed-mode launch flow with live/offline practice selection

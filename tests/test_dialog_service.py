@@ -4,7 +4,7 @@ import unittest
 
 from app.cli import build_parser
 from db.repo import Repo
-from services.dialog_service import build_coach_message, build_discussion_prompt, build_discussion_summary, calculate_improvement, decide_dialog_action, deep_discussion_enabled, is_strong_answer
+from services.dialog_service import build_coach_message, build_discussion_prompt, build_discussion_summary, calculate_improvement, decide_dialog_action, deep_discussion_enabled, is_strong_answer, moderate_persona_round, multi_persona_enabled
 
 
 class DialogServiceTests(unittest.TestCase):
@@ -45,12 +45,13 @@ class DialogServiceTests(unittest.TestCase):
         self.assertEqual(turn_type, "nudge")
 
     def test_parser_accepts_dialog_options(self):
-        args = build_parser().parse_args(["--mode", "live", "--text", "Article", "--dialog", "--dialog-max-turns", "5", "--dialog-min-improvement", "0.4", "--dialog-tone", "direct", "--deep-discussion"])
+        args = build_parser().parse_args(["--mode", "live", "--text", "Article", "--dialog", "--dialog-max-turns", "5", "--dialog-min-improvement", "0.4", "--dialog-tone", "direct", "--deep-discussion", "--multi-persona"])
         self.assertTrue(args.dialog)
         self.assertEqual(args.dialog_max_turns, 5)
         self.assertEqual(args.dialog_min_improvement, 0.4)
         self.assertEqual(args.dialog_tone, "direct")
         self.assertTrue(args.deep_discussion)
+        self.assertTrue(args.multi_persona)
 
     def test_deep_discussion_feature_flag_and_source_grounding(self):
         self.assertTrue(deep_discussion_enabled({"deep_discussion_enabled": True}))
@@ -63,6 +64,17 @@ class DialogServiceTests(unittest.TestCase):
         self.assertIn("Central bank policy", prompt)
         summary = build_discussion_summary({"question_text": "Why did rates rise?"}, "Higher rates reduce demand")
         self.assertIn("Higher rates reduce demand", summary)
+
+    def test_multi_persona_feature_flag_and_moderator_round(self):
+        self.assertTrue(multi_persona_enabled({"multi_persona_enabled": True}))
+        self.assertFalse(multi_persona_enabled({"multi_persona_enabled": False}))
+        turns = moderate_persona_round(
+            {"question_text": "Why did rates rise?"},
+            {"missed_points": ["Central bank policy"]},
+            ["tutor", "peer", "challenger"],
+        )
+        self.assertEqual([turn["persona"] for turn in turns], ["tutor", "peer", "challenger"])
+        self.assertTrue(all("Central bank policy" in turn["content"] or turn["persona"] == "peer" for turn in turns))
 
 
 class DialogRepoTests(unittest.TestCase):

@@ -21,6 +21,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--dialog-min-improvement", type=float, default=0.25, help="Minimum score improvement before hint escalation changes")
     parser.add_argument("--dialog-tone", choices=["supportive", "direct"], default="supportive", help="Coach response tone")
     parser.add_argument("--deep-discussion", action="store_true", help="Enable optional source-grounded deep discussion after the coaching loop")
+    parser.add_argument("--multi-persona", action="store_true", help="Enable an opt-in tutor, peer, and challenger conversation round")
     parser.add_argument("--offline-grading", action="store_true", help="Use local sentence-embedding grading instead of LLM grading for offline answers")
     parser.add_argument("--model", help="Generation model override")
     parser.add_argument("--grade-model", help="Grading model override")

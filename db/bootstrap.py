@@ -179,6 +179,7 @@ def default_config() -> dict:
         "dialog_min_improvement": 0.25,
         "dialog_tone": "supportive",
         "deep_discussion_enabled": False,
+        "multi_persona_enabled": False,
     }
 
 

@@ -377,7 +377,7 @@ Acceptance: browser and CLI apply identical state-machine decisions and both pre
 - Attach discussion turns to the existing question/session context and grade optional explanation turns when requested.
 - Keep deep discussion behind a feature flag until quality and latency are measured.
 
-#### Dialog Phase 4 — Multi-persona conversations
+#### Dialog Phase 4 — Multi-persona conversations ✅ MVP implemented
 - Introduce a persona interface (`TutorPersona`, `PeerPersona`, `ChallengerPersona`) with system prompt, voice, boundaries, and turn permissions.
 - Orchestrate multiple personas through a moderator; render messages as a close-friends-style conversation rather than exposing raw agent internals.
 - Require user controls for personas, turn count, and discussion depth, plus a stop control and source-grounding requirement.

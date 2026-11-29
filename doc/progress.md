@@ -33,10 +33,12 @@
 - Added browser due-review launch, mode-aware session creation, dashboard navigation, and JSON API endpoints.
 - Migrated the browser application to a production React/Vite SPA with learning-dashboard navigation.
 - Added feature-flagged, source-grounded deep discussion prompts after completed or skipped coaching loops.
+- Added the opt-in multi-persona MVP with Tutor, Peer, and Challenger moderator turns stored in dialog history.
 
 ## Next steps
 1. Continue validating live/offline/mixed/review flows against real question banks and answer examples.
 2. Plan adaptive dialog mode in implementation docs: persist coaching state and turn traces, escalate hints only after weak attempts, and keep the loop resumable.
 3. Implement dialog mode first in CLI/live and FastAPI/React, then add controlled deep discussion.
 4. Define persona interfaces and a moderator contract for later multi-persona, close-friends-style chats.
-5. Add desktop packaging or richer browser personalization only if product demand grows.
+5. Extend the persona MVP with configurable persona selection and moderator orchestration.
+6. Add desktop packaging or richer browser personalization only if product demand grows.

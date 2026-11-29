@@ -8,7 +8,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
 from db.repo import Repo
-from services.dialog_service import build_discussion_prompt, build_discussion_summary, decide_dialog_action, deep_discussion_enabled
+from services.dialog_service import build_discussion_prompt, build_discussion_summary, decide_dialog_action, deep_discussion_enabled, moderate_persona_round, multi_persona_enabled
 from ui.services.ui_session_service import answer_question, create_session_from_form, get_session_summary
 
 router = APIRouter(prefix="/api", tags=["api"])
@@ -28,6 +28,7 @@ class CreateSessionRequest(BaseModel):
     dialog_min_improvement: float = 0.25
     dialog_tone: str = "supportive"
     deep_discussion: bool = False
+    multi_persona: bool = False
 
 
 @router.post("/sessions")
@@ -63,6 +64,11 @@ class AnswerRequest(BaseModel):
 
 class DiscussionRequest(BaseModel):
     message: str | None = None
+
+
+class PersonaRequest(BaseModel):
+    message: str | None = None
+    personas: list[str] = ["tutor", "peer", "challenger"]
 
 
 @router.get("/sessions/{session_id}/questions/{question_id}")
@@ -242,6 +248,56 @@ async def api_deep_discussion(session_id: int, question_id: int, payload: Discus
         "phase": "discussion",
         "message": message,
         "turn_type": turn_type,
+        "dialog_state": dict(repo.get_dialog_state(session_id, question_id)),
+        "dialog_turns": [dict(row) for row in repo.get_dialog_turns(session_id, question_id)],
+    }
+
+
+@router.post("/sessions/{session_id}/questions/{question_id}/dialog/personas")
+async def api_multi_persona_discussion(session_id: int, question_id: int, payload: PersonaRequest):
+    repo = Repo()
+    session = repo.get_session_by_id(session_id)
+    question = repo.get_question_by_id(question_id)
+    if session is None:
+        raise HTTPException(status_code=404, detail="Session not found")
+    if question is None or question["session_id"] != session_id:
+        raise HTTPException(status_code=404, detail="Question not found")
+
+    try:
+        config = json.loads(session["config_json"] or "{}")
+    except Exception:
+        config = {}
+    if not multi_persona_enabled(config):
+        raise HTTPException(status_code=403, detail="Multi-persona discussion is not enabled")
+
+    state = repo.get_dialog_state(session_id, question_id)
+    if state is None or state["status"] not in {"completed", "skipped"}:
+        raise HTTPException(status_code=409, detail="Complete or skip the coaching loop before persona discussion")
+
+    hint_level = int(state["hint_level"] if state else 0)
+    if payload.message:
+        repo.add_dialog_turn(session_id, question_id, "user", "persona_user", payload.message.strip(), hint_level)
+
+    grade = repo.get_question_latest_grade(question_id)
+    grade_dict = dict(grade) if grade else None
+    persona_turns = moderate_persona_round(dict(question), grade_dict, payload.personas, payload.message)
+    for persona_turn in persona_turns:
+        repo.add_dialog_turn(
+            session_id,
+            question_id,
+            persona_turn["role"],
+            persona_turn["turn_type"],
+            persona_turn["content"],
+            hint_level,
+        )
+
+    latest = persona_turns[-1]
+    repo.upsert_dialog_state(session_id, question_id, "active", "persona_discussion", int(state["nudge_count"]), hint_level, float(state["last_score"] or 0), float(state["last_improvement"] or 0))
+    return {
+        "status": "active",
+        "phase": "persona_discussion",
+        "message": latest["content"],
+        "turn_type": latest["turn_type"],
         "dialog_state": dict(repo.get_dialog_state(session_id, question_id)),
         "dialog_turns": [dict(row) for row in repo.get_dialog_turns(session_id, question_id)],
     }

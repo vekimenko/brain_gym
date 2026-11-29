@@ -544,7 +544,7 @@ Acceptance criteria:
 
 ---
 
-### Phase 11 — Adaptive dialog mode (CLI core implemented; React/deep discussion pending)
+### Phase 11 — Adaptive dialog mode (CLI and React/deep-discussion/multi-persona MVP implemented)
 Priority: P1
 
 Tasks:
