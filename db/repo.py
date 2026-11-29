@@ -204,19 +204,25 @@ class Repo:
 
     def get_dialog_state(self, session_id: int, question_id: int):
         conn = self.connect()
-        row = conn.execute(
-            "SELECT * FROM dialog_state WHERE session_id = ? AND question_id = ?",
-            (session_id, question_id),
-        ).fetchone()
+        try:
+            row = conn.execute(
+                "SELECT * FROM dialog_state WHERE session_id = ? AND question_id = ?",
+                (session_id, question_id),
+            ).fetchone()
+        except sqlite3.OperationalError:
+            row = None
         conn.close()
         return row
 
     def get_dialog_turns(self, session_id: int, question_id: int):
         conn = self.connect()
-        rows = conn.execute(
-            "SELECT * FROM dialog_turns WHERE session_id = ? AND question_id = ? ORDER BY id ASC",
-            (session_id, question_id),
-        ).fetchall()
+        try:
+            rows = conn.execute(
+                "SELECT * FROM dialog_turns WHERE session_id = ? AND question_id = ? ORDER BY id ASC",
+                (session_id, question_id),
+            ).fetchall()
+        except sqlite3.OperationalError:
+            rows = []
         conn.close()
         return rows
 

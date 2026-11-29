@@ -23,7 +23,15 @@ def create_session_from_form(repo: Repo, form: dict[str, Any], offline_grading: 
         source_value=source_value,
         article_text=article,
         title=title,
-        config={"questions": form.get("questions", 5), "offline_grading": offline_grading, "practice_mode": form.get("practice_mode") or "offline"},
+        config={
+            "questions": form.get("questions", 5),
+            "offline_grading": offline_grading,
+            "practice_mode": form.get("practice_mode") or "offline",
+            "dialog_enabled": bool(form.get("dialog", False)),
+            "dialog_max_turns": max(1, int(form.get("dialog_max_turns", 3) or 3)),
+            "dialog_min_improvement": float(form.get("dialog_min_improvement", 0.25) or 0.25),
+            "dialog_tone": form.get("dialog_tone", "supportive"),
+        },
     )
     batch = generate_question_bank(client, generate_model, article, int(form.get("questions", 5) or 5), [])
     for index, question in enumerate(batch, start=1):
@@ -117,4 +125,4 @@ def answer_question(repo: Repo, question_id: int, answer_text: str, offline_grad
         grade = judge_answer(client, grade_model, article_text, question["question_text"], ideal_answer, answer)
     repo.add_grade(question_id, attempt_id, grade)
     repo.mark_question_status(question_id, "answered")
-    return {"status": "answered", "grade": grade}
+    return {"status": "answered", "grade": grade, "attempt_id": attempt_id}

@@ -26,7 +26,7 @@
 - Added CLI previous-answer history for live retries and offline resume prompts.
 
 ## In progress
-- Adaptive CLI dialog mode: weak-answer nudge, capped hint escalation, turn-limit handling, and persistent dialog state/turn records are implemented.
+- Adaptive CLI and React dialog mode: weak-answer nudges, capped hint escalation, turn-limit handling, skip controls, and persistent dialog state/turn records are implemented.
 - Browser answer forms now expose read-only prior answers, scores, metrics, feedback, and copy-and-adjust controls.
 - Session summaries now include completion progress, rubric averages, strong-answer counts, and recent cross-session trends.
 - Added CLI mixed mode to generate one bank and choose live or offline practice.

@@ -200,6 +200,7 @@ Implemented:
 - FastAPI + HTMX browser UI for session creation, resume, and summary review
 - inline score feedback and improved resume / summary UX
 - CLI weak-point review mode with persistent prioritized review queue entries
+- Adaptive dialog state/turn persistence shared by CLI and React/FastAPI coaching panels
 
 Planned next:
 - adaptive dialog nudges and capped hint escalation for weak answers
