@@ -170,6 +170,56 @@ class Repo:
         conn.commit()
         conn.close()
 
+    def upsert_dialog_state(self, session_id: int, question_id: int, status: str, phase: str, nudge_count: int, hint_level: int, last_score: float | None, last_improvement: float | None) -> None:
+        conn = self.connect()
+        now = __import__("time").strftime("%Y-%m-%d %H:%M:%S")
+        existing = conn.execute(
+            "SELECT id FROM dialog_state WHERE session_id = ? AND question_id = ?",
+            (session_id, question_id),
+        ).fetchone()
+        if existing:
+            conn.execute(
+                "UPDATE dialog_state SET status = ?, phase = ?, nudge_count = ?, hint_level = ?, last_score = ?, last_improvement = ?, updated_at = ? WHERE id = ?",
+                (status, phase, nudge_count, hint_level, last_score, last_improvement, now, existing["id"]),
+            )
+        else:
+            conn.execute(
+                "INSERT INTO dialog_state (session_id, question_id, status, phase, nudge_count, hint_level, last_score, last_improvement, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (session_id, question_id, status, phase, nudge_count, hint_level, last_score, last_improvement, now),
+            )
+        conn.commit()
+        conn.close()
+
+    def add_dialog_turn(self, session_id: int, question_id: int, role: str, turn_type: str, content: str, hint_level: int = 0, attempt_id: int | None = None) -> int:
+        conn = self.connect()
+        now = __import__("time").strftime("%Y-%m-%d %H:%M:%S")
+        row = conn.execute(
+            "INSERT INTO dialog_turns (session_id, question_id, attempt_id, role, turn_type, content, hint_level, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            (session_id, question_id, attempt_id, role, turn_type, content, hint_level, now),
+        )
+        conn.commit()
+        turn_id = row.lastrowid
+        conn.close()
+        return turn_id
+
+    def get_dialog_state(self, session_id: int, question_id: int):
+        conn = self.connect()
+        row = conn.execute(
+            "SELECT * FROM dialog_state WHERE session_id = ? AND question_id = ?",
+            (session_id, question_id),
+        ).fetchone()
+        conn.close()
+        return row
+
+    def get_dialog_turns(self, session_id: int, question_id: int):
+        conn = self.connect()
+        rows = conn.execute(
+            "SELECT * FROM dialog_turns WHERE session_id = ? AND question_id = ? ORDER BY id ASC",
+            (session_id, question_id),
+        ).fetchall()
+        conn.close()
+        return rows
+
     def get_recent_session_scores(self, limit: int = 8):
         conn = self.connect()
         rows = conn.execute(

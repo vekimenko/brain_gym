@@ -7,6 +7,7 @@ from db.bootstrap import bootstrap
 from db.repo import Repo
 from services.article_loader import load_article_from_args
 from services.llm_client import choose_model_for_task, generate_question_bank, judge_answer, make_client, print_score_summary
+from services.dialog_service import decide_dialog_action
 
 
 def run_live_mode(args: Any, repo: Repo | None = None) -> None:
@@ -23,7 +24,14 @@ def run_live_mode(args: Any, repo: Repo | None = None) -> None:
         source_value=source_value,
         article_text=article,
         title=title,
-        config={"target_score": getattr(args, "target_score", 4.5), "max_retries": getattr(args, "max_retries", 2)},
+        config={
+            "target_score": getattr(args, "target_score", 4.5),
+            "max_retries": getattr(args, "max_retries", 2),
+            "dialog_enabled": bool(getattr(args, "dialog", False)),
+            "dialog_max_turns": getattr(args, "dialog_max_turns", 3),
+            "dialog_min_improvement": getattr(args, "dialog_min_improvement", 0.25),
+            "dialog_tone": getattr(args, "dialog_tone", "supportive"),
+        },
     )
     print(f"Live session started (session_id={session_id}).")
 
@@ -57,7 +65,6 @@ def run_live_mode(args: Any, repo: Repo | None = None) -> None:
         attempt_id = repo.add_attempt(qid, answer, 1)
         grade = judge_answer(client, grade_model, article, question["question"], question.get("ideal_answer", ""), answer)
         repo.add_grade(qid, attempt_id, grade)
-        repo.mark_question_status(qid, "answered")
         print_score_summary(grade)
         focus = list(grade.get("missed_points", []))
         history = repo.get_attempt_history(qid)
@@ -68,7 +75,78 @@ def run_live_mode(args: Any, repo: Repo | None = None) -> None:
                 score_text = "unscored" if score is None else f"{float(score):.1f}/5"
                 print(f"  [{attempt['attempt_no']}] {score_text}: {attempt['answer_text']}")
 
+        if getattr(args, "dialog", False):
+            target_score = float(getattr(args, "target_score", 4.5) or 4.5)
+            max_turns = max(1, int(getattr(args, "dialog_max_turns", 3) or 3))
+            minimum_improvement = float(getattr(args, "dialog_min_improvement", 0.25) or 0.25)
+            tone = getattr(args, "dialog_tone", "supportive")
+            repo.add_dialog_turn(session_id, qid, "user", "answer", answer, attempt_id=attempt_id)
+
+            action = decide_dialog_action(
+                grade,
+                None,
+                target_score=target_score,
+                minimum_improvement=minimum_improvement,
+                max_turns=max_turns,
+                nudge_count=0,
+                hint_level=0,
+                tone=tone,
+            )
+            if action["status"] == "completed" and action["phase"] == "completed":
+                repo.upsert_dialog_state(session_id, qid, "completed", "completed", action["nudge_count"], action["hint_level"], float(grade.get("overall_score", 0) or 0), 0.0)
+                repo.mark_question_status(qid, "answered")
+                print(action["message"])
+            else:
+                repo.upsert_dialog_state(session_id, qid, action["status"], action["phase"], action["nudge_count"], action["hint_level"], float(grade.get("overall_score", 0) or 0), 0.0)
+                repo.mark_question_status(qid, "active")
+                repo.add_dialog_turn(session_id, qid, "coach", action["turn_type"], action["message"], action["hint_level"])
+                print(f"Coach: {action['message']}")
+
+                previous_grade = grade
+                state = action
+                for retry_no in range(1, max_turns + 1):
+                    revised = input("Revise your answer? [answer/skip]: ").strip()
+                    if revised.lower() in {"skip", "pass", "stop"}:
+                        repo.upsert_dialog_state(session_id, qid, "skipped", "skipped", state["nudge_count"], state["hint_level"], float(previous_grade.get("overall_score", 0) or 0), 0.0)
+                        repo.mark_question_status(qid, "skipped")
+                        repo.add_dialog_turn(session_id, qid, "user", "skip", "User skipped dialog revision", state["hint_level"])
+                        print("Question skipped.")
+                        break
+
+                    attempt_id = repo.add_attempt(qid, revised, retry_no + 1)
+                    grade = judge_answer(client, grade_model, article, question["question"], question.get("ideal_answer", ""), revised)
+                    repo.add_grade(qid, attempt_id, grade)
+                    repo.add_dialog_turn(session_id, qid, "user", "answer", revised, state["hint_level"], attempt_id)
+                    print_score_summary(grade)
+                    focus = list(grade.get("missed_points", []))
+
+                    state = decide_dialog_action(
+                        grade,
+                        previous_grade,
+                        target_score=target_score,
+                        minimum_improvement=minimum_improvement,
+                        max_turns=max_turns,
+                        nudge_count=state["nudge_count"],
+                        hint_level=state["hint_level"],
+                        tone=tone,
+                    )
+                    improvement = state.get("improvement", {}).get("score_delta", 0.0)
+                    repo.upsert_dialog_state(session_id, qid, state["status"], state["phase"], state["nudge_count"], state["hint_level"], float(grade.get("overall_score", 0) or 0), float(improvement or 0.0))
+                    repo.add_dialog_turn(session_id, qid, "coach", state["turn_type"], state["message"], state["hint_level"], attempt_id)
+                    print(f"Coach: {state['message']}")
+
+                    if state["status"] == "completed":
+                        repo.mark_question_status(qid, "answered")
+                        break
+                    previous_grade = grade
+
+            choice = input("Next question? [Y/n]: ").strip().lower()
+            if choice in {"n", "no"}:
+                break
+            continue
+
         if float(grade.get("overall_score", 0) or 0) >= target_score:
+            repo.mark_question_status(qid, "answered")
             print("Target score reached. Nice work.")
             choice = input("Next question? [Y/n]: ").strip().lower()
             if choice in {"n", "no"}:
@@ -89,6 +167,7 @@ def run_live_mode(args: Any, repo: Repo | None = None) -> None:
             print_score_summary(grade)
             focus = list(grade.get("missed_points", []))
             if float(grade.get("overall_score", 0) or 0) >= target_score:
+                repo.mark_question_status(qid, "answered")
                 print("Target score reached on retry.")
                 break
 

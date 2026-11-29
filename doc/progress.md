@@ -26,6 +26,7 @@
 - Added CLI previous-answer history for live retries and offline resume prompts.
 
 ## In progress
+- Adaptive CLI dialog mode: weak-answer nudge, capped hint escalation, turn-limit handling, and persistent dialog state/turn records are implemented.
 - Browser answer forms now expose read-only prior answers, scores, metrics, feedback, and copy-and-adjust controls.
 - Session summaries now include completion progress, rubric averages, strong-answer counts, and recent cross-session trends.
 - Added CLI mixed mode to generate one bank and choose live or offline practice.
@@ -34,4 +35,7 @@
 
 ## Next steps
 1. Continue validating live/offline/mixed/review flows against real question banks and answer examples.
-2. Add desktop packaging or richer browser personalization only if product demand grows.
+2. Plan adaptive dialog mode in implementation docs: persist coaching state and turn traces, escalate hints only after weak attempts, and keep the loop resumable.
+3. Implement dialog mode first in CLI/live and FastAPI/React, then add controlled deep discussion.
+4. Define persona interfaces and a moderator contract for later multi-persona, close-friends-style chats.
+5. Add desktop packaging or richer browser personalization only if product demand grows.

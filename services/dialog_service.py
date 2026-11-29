@@ -1,0 +1,143 @@
+from __future__ import annotations
+
+import json
+from typing import Any, Iterable
+
+
+DIALOG_HINT_LEVELS = ("nudge", "hint", "guided_clue")
+
+
+def _missed_points(grade: dict[str, Any] | None) -> set[str]:
+    if not grade:
+        return set()
+    raw = grade.get("missed_points", []) or []
+    if isinstance(raw, str):
+        try:
+            raw = json.loads(raw)
+        except json.JSONDecodeError:
+            raw = [raw]
+    return {str(point).strip().lower() for point in raw if str(point).strip()}
+
+
+def is_strong_answer(grade: dict[str, Any], target_score: float = 4.5) -> bool:
+    overall = float(grade.get("overall_score", 0) or 0)
+    weakest = min(
+        float(grade.get(name, 0) or 0)
+        for name in ("correctness", "completeness", "clarity", "evidence_use")
+    )
+    return overall >= target_score and weakest >= max(3.5, target_score - 1.0)
+
+
+def calculate_improvement(previous: dict[str, Any] | None, current: dict[str, Any]) -> dict[str, float | bool]:
+    if not previous:
+        return {"score_delta": 0.0, "missed_points_recovered": 0.0, "improved": False}
+
+    previous_score = float(previous.get("overall_score", 0) or 0)
+    current_score = float(current.get("overall_score", 0) or 0)
+    previous_misses = _missed_points(previous)
+    current_misses = _missed_points(current)
+    recovered = len(previous_misses - current_misses)
+    missed_delta = float(recovered) / max(1.0, float(len(previous_misses)))
+    score_delta = current_score - previous_score
+    return {
+        "score_delta": score_delta,
+        "missed_points_recovered": missed_delta,
+        "improved": score_delta >= 0.25 or missed_delta >= 0.34,
+    }
+
+
+def build_coach_message(
+    grade: dict[str, Any],
+    hint_level: int = 0,
+    tone: str = "supportive",
+) -> tuple[str, str]:
+    missed = grade.get("missed_points", []) or []
+    if isinstance(missed, str):
+        try:
+            missed = json.loads(missed)
+        except json.JSONDecodeError:
+            missed = [missed]
+
+    weakest = min(
+        (str(name), float(grade.get(name, 0) or 0))
+        for name in ("correctness", "completeness", "clarity", "evidence_use")
+    )
+    point = str(missed[0]).strip() if missed else ""
+
+    prefix = "Let's tighten it up." if tone == "supportive" else "Improve the answer."
+    level = max(0, min(hint_level, len(DIALOG_HINT_LEVELS) - 1))
+
+    if level == 0:
+        if point:
+            message = f"{prefix} Revisit this point: {point}."
+        else:
+            message = f"{prefix} Add a clearer link to the source and its key evidence."
+    elif level == 1:
+        metric = weakest[0].replace("_", " ")
+        if point:
+            message = f"Focus on {metric}: explain specifically how {point} connects to the question."
+        else:
+            message = f"Focus on {weakest[0].replace('_', ' ')} and include one concrete detail from the article."
+    else:
+        message = "Use this structure: state the main claim, add the missing source detail, then explain why that detail supports the claim."
+
+    turn_type = DIALOG_HINT_LEVELS[level]
+    return message, turn_type
+
+
+def decide_dialog_action(
+    current_grade: dict[str, Any],
+    previous_grade: dict[str, Any] | None,
+    *,
+    target_score: float = 4.5,
+    minimum_improvement: float = 0.25,
+    max_turns: int = 3,
+    nudge_count: int = 0,
+    hint_level: int = 0,
+    tone: str = "supportive",
+) -> dict[str, Any]:
+    if is_strong_answer(current_grade, target_score):
+        return {
+            "status": "completed",
+            "phase": "completed",
+            "hint_level": hint_level,
+            "nudge_count": nudge_count,
+            "remaining_turns": max(0, max_turns - nudge_count),
+            "message": "Target reached. Nice work.",
+            "turn_type": "completed",
+        }
+
+    improvement = calculate_improvement(previous_grade, current_grade)
+    score_improved = float(improvement["score_delta"]) >= minimum_improvement
+    missed_improved = float(improvement["missed_points_recovered"]) >= 0.34
+    improved = bool(score_improved or missed_improved)
+
+    next_nudge_count = nudge_count + 1
+    if improved:
+        next_hint_level = hint_level
+    else:
+        next_hint_level = min(2, hint_level + 1)
+
+    reached_limit = nudge_count > 0 and next_nudge_count >= max_turns
+    if reached_limit:
+        status = "completed"
+        phase = "turn_limit"
+    else:
+        status = "active"
+        phase = "nudge" if next_hint_level == 0 else DIALOG_HINT_LEVELS[next_hint_level]
+
+    message, turn_type = build_coach_message(current_grade, next_hint_level, tone)
+    if reached_limit:
+        message = "The coaching limit is reached. Review the feedback, or skip to continue when you are ready."
+        turn_type = "turn_limit"
+
+    return {
+        "status": status,
+        "phase": phase,
+        "hint_level": next_hint_level,
+        "nudge_count": next_nudge_count,
+        "remaining_turns": max(0, max_turns - next_nudge_count),
+        "improvement": improvement,
+        "message": message,
+        "turn_type": turn_type,
+    }

@@ -290,6 +290,105 @@ Outputs:
 - Mixed-mode flows
 - Backend ready for UI integration
 
+## Dialog mode workstream
+
+### Feature group E — Adaptive tutor dialog
+
+Dialog mode turns a weak answer from a one-shot grade into a short coaching loop. It remains grounded in the article and the question's ideal answer; it must never reward unsupported claims or expose the full ideal answer as the first hint.
+
+Behavioral state machine:
+1. Present a question and collect one answer.
+2. Grade the attempt and persist attempt/grade history.
+3. If the overall score meets the target and required rubric dimensions are acceptable, mark the question strong and continue.
+4. Otherwise, send a short nudge tied to the highest-impact missed point or weakest rubric dimension.
+5. If the revised answer does not improve by the configured minimum delta, escalate from prompt to narrower hint to a guided clue.
+6. Stop after `dialog_max_turns` or when the user skips; persist partial progress and allow resume.
+7. Future deep-discussion mode may extend the same turn log with open-ended follow-up questions, explanations, and synthesis prompts.
+
+Implementation rules:
+- A retry is an attempt, not a mutation of an existing answer.
+- Keep `target_score`, `dialog_max_turns`, `hint_start_level`, and `minimum_improvement` in session configuration with safe defaults.
+- Improvement is measured by overall score delta and by recovery in missed points or weak rubric dimensions; a score-only tie is not considered improvement.
+- Hint escalation is capped; the final permitted hint may guide the answer but must not be a fully prewritten ideal response.
+- Preserve an explicit `skipped`, `completed`, or `active` dialog state for resume/recovery.
+- Reuse the existing history repository; do not duplicate answer text outside `attempts` and `grades`.
+
+### Dialog persistence additions
+
+Add a `dialog_state` table:
+```sql
+CREATE TABLE dialog_state (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    session_id INTEGER NOT NULL,
+    question_id INTEGER NOT NULL,
+    status TEXT NOT NULL DEFAULT 'active',
+    phase TEXT NOT NULL DEFAULT 'graded',
+    nudge_count INTEGER NOT NULL DEFAULT 0,
+    hint_level INTEGER NOT NULL DEFAULT 0,
+    last_score REAL,
+    last_improvement REAL,
+    updated_at TEXT NOT NULL,
+    FOREIGN KEY(session_id) REFERENCES sessions(id),
+    FOREIGN KEY(question_id) REFERENCES questions(id)
+);
+```
+
+Add a `dialog_turns` table for coach/user traceability:
+```sql
+CREATE TABLE dialog_turns (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    session_id INTEGER NOT NULL,
+    question_id INTEGER NOT NULL,
+    attempt_id INTEGER,
+    role TEXT NOT NULL,
+    turn_type TEXT NOT NULL,
+    content TEXT NOT NULL,
+    hint_level INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL,
+    FOREIGN KEY(session_id) REFERENCES sessions(id),
+    FOREIGN KEY(question_id) REFERENCES questions(id),
+    FOREIGN KEY(attempt_id) REFERENCES attempts(id)
+);
+```
+
+Roles and turn types must remain an extensible enum-compatible design: initial coach/user turns, `nudge`, `hint`, `guided_clue`, and later `discussion`/persona turns.
+
+### Dialog implementation phases
+
+#### Dialog Phase 1 — State machine and services
+- Add `services/dialog_service.py` with prompt selection, escalation, improvement detection, and stop/continue decisions.
+- Add `workflows/dialog_mode.py` as an opt-in wrapper around live and resumable question flows.
+- Add CLI options for `--dialog`, `--dialog-max-turns`, `--dialog-min-improvement`, and optional `--dialog-tone`.
+- Keep `live` behavior backward compatible; dialog mode is enabled explicitly initially.
+
+Acceptance: weak answers receive a contextual nudge, repeated weak attempts escalate predictably, strong answers bypass nudges, and skip/stop paths persist clean state.
+
+#### Dialog Phase 2 — React/FastAPI integration
+- Extend answer submission responses with dialog state, coach message, hint level, improvement status, and remaining turns.
+- Add a chat-style coaching panel beneath or alongside the answer field while retaining the existing rubric score cards and attempt history.
+- Add a retry action and skip/continue controls; prevent regrading without creating a new attempt.
+- Add an API endpoint or response shape for dialog turns and resume state.
+
+Acceptance: browser and CLI apply identical state-machine decisions and both preserve the same attempt/grade/dialog records.
+
+#### Dialog Phase 3 — Deep discussion
+- Add a user-controlled discussion continuation after strong completion or after a capped nudge loop.
+- Generate source-grounded follow-up prompts, ask the user to justify or challenge a conclusion, and summarize emerging misconceptions.
+- Attach discussion turns to the existing question/session context and grade optional explanation turns when requested.
+- Keep deep discussion behind a feature flag until quality and latency are measured.
+
+#### Dialog Phase 4 — Multi-persona conversations
+- Introduce a persona interface (`TutorPersona`, `PeerPersona`, `ChallengerPersona`) with system prompt, voice, boundaries, and turn permissions.
+- Orchestrate multiple personas through a moderator; render messages as a close-friends-style conversation rather than exposing raw agent internals.
+- Require user controls for personas, turn count, and discussion depth, plus a stop control and source-grounding requirement.
+- Make conversation turns analytics and fact-check safety metadata optional rather than changing core grading persistence.
+
+### Testing plan
+- Unit tests for state transitions, capped escalation, improvement detection, retry exhaustion, and skip/resume behavior.
+- Service tests using stable grade fixtures plus CLI and React API tests for the same weak-answer sequence.
+- Browser tests for nudge rendering, retry attempt creation, history refresh, remaining-turn display, and ending discussion.
+- Offline-grading tests ensure local missed-point data can drive nudges and hints without an LLM.
+
 ### Phase 8 — Optional web app or desktop shell ✅ Implemented (FastAPI + HTMX)
 Goals:
 - Provide a more user-friendly interface

@@ -542,6 +542,60 @@ Acceptance criteria:
 - same backend logic powers CLI and UI
 - session state aligns across terminal and web interface
 
+---
+
+### Phase 11 — Adaptive dialog mode (CLI core implemented; React/deep discussion pending)
+Priority: P1
+
+Tasks:
+1. Add `dialog_state` and `dialog_turns` persistence for resumable coaching conversations.
+2. Implement a shared dialog state machine that compares attempts and weak rubric dimensions.
+3. Start with one short nudge, then escalate through narrower hints and guided clues without revealing the ideal answer first.
+4. Stop on the target score, configured turn limit, completion, or explicit skip.
+5. Preserve dialog configuration in session `config_json` and expose it through CLI/API defaults.
+6. Add CLI controls: `--dialog`, `--dialog-max-turns`, `--dialog-min-improvement`, and `--dialog-tone`.
+7. Integrate coach messages into the React answer panel without replacing score cards or attempt history.
+8. Allow deep discussion only after core dialog behavior is stable and behind a feature flag.
+9. Define a persona interface and moderator contract as a future extension; do not implement multi-agent orchestration in MVP.
+
+Files:
+- `core/models.py`
+- `core/enums.py`
+- `db/schema.sql`
+- `db/bootstrap.py`
+- `db/repo.py`
+- `services/dialog_service.py`
+- `workflows/dialog_mode.py`
+- `app/cli.py`
+- `app/session_orchestrator.py`
+- `ui/main.py`
+- `ui/frontend/src/**`
+- `tests/test_dialog_service.py`
+- `tests/test_dialog_workflow.py`
+- `tests/test_dialog_api.py`
+
+Commands:
+```bash
+python brain_gym_app.py --mode live --file article.txt --dialog --dialog-max-turns 4
+python brain_gym_app.py --mode live --session-id 12 --dialog --dialog-tone supportive
+uv run uvicorn ui.main:app --reload
+```
+
+Acceptance criteria:
+- a weak answer creates a persisted dialog state and coach nudge tied to an actual missed point or weak metric
+- a revised answer creates a new attempt and grade while preserving prior history
+- non-improvement raises hint level only up to the configured maximum
+- target-score and turn-limit exits leave resumable final status
+- CLI and React receive the same next action and coach message
+- offline grading can supply missed points to dialog hints when LLM grading is disabled
+- future deep discussion and persona turns reuse the same question/session context and turn log
+
+Future expansions:
+- source-grounded open-ended discussion after the retry loop
+- optional persona registry for tutor, peer, challenger, and friend-like voices
+- moderated multi-persona discussion with user-controlled speaking order and stop controls
+- discussion safety metadata and claims requiring source/article support
+
 ## 6. Suggested CLI command inventory
 
 ### Core commands

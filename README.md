@@ -60,6 +60,23 @@ You can resume a session later with:
 uv run python brain_gym_app.py --mode offline --session-id 12 --offline-grading
 ```
 
+### Dialog mode
+
+Dialog mode is an adaptive coaching loop for questions whose graded answers do not reach the target score:
+1. Grade the answer and identify the highest-impact missed point or weak rubric dimension.
+2. Send a short, supportive nudge and invite one revised attempt.
+3. Compare the new score with the previous attempt and escalate hints only if improvement is insufficient.
+4. End after the target score is reached, the dialog turn limit is reached, or the user skips.
+5. Preserve coaching state and attempt history so an interrupted session can resume.
+
+Planned command:
+
+```bash
+uv run python brain_gym_app.py --mode live --file article.txt --dialog --dialog-max-turns 4
+```
+
+The browser will show the coach response alongside the rubric and attempt history. Deep discussion will be a later opt-in phase, followed by feature-flagged multi-persona conversations.
+
 ### Review mode
 Review mode is designed to re-visit weak points from previous sessions and generate follow-up practice around the user’s gaps.
 
@@ -185,6 +202,10 @@ Implemented:
 - CLI weak-point review mode with persistent prioritized review queue entries
 
 Planned next:
+- adaptive dialog nudges and capped hint escalation for weak answers
+- resumable dialog state and dialog turn history
+- optional deep-discussion follow-ups grounded in the article
+- future multi-persona tutor/peer conversations with a moderator and user controls
 - spaced-repetition scheduling with 1, 3, 7, 14, and 30-day intervals
 - stronger weak-point queue generation from offline misses
 - mixed-mode launch flow with live/offline practice selection

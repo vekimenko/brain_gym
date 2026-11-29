@@ -102,6 +102,42 @@ def ensure_db() -> None:
     )
     conn.execute(
         """
+        CREATE TABLE IF NOT EXISTS dialog_state (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            session_id INTEGER NOT NULL,
+            question_id INTEGER NOT NULL,
+            status TEXT NOT NULL DEFAULT 'active',
+            phase TEXT NOT NULL DEFAULT 'graded',
+            nudge_count INTEGER NOT NULL DEFAULT 0,
+            hint_level INTEGER NOT NULL DEFAULT 0,
+            last_score REAL,
+            last_improvement REAL,
+            updated_at TEXT NOT NULL,
+            FOREIGN KEY(session_id) REFERENCES sessions(id),
+            FOREIGN KEY(question_id) REFERENCES questions(id)
+        )
+        """
+    )
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS dialog_turns (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            session_id INTEGER NOT NULL,
+            question_id INTEGER NOT NULL,
+            attempt_id INTEGER,
+            role TEXT NOT NULL,
+            turn_type TEXT NOT NULL,
+            content TEXT NOT NULL,
+            hint_level INTEGER NOT NULL DEFAULT 0,
+            created_at TEXT NOT NULL,
+            FOREIGN KEY(session_id) REFERENCES sessions(id),
+            FOREIGN KEY(question_id) REFERENCES questions(id),
+            FOREIGN KEY(attempt_id) REFERENCES attempts(id)
+        )
+        """
+    )
+    conn.execute(
+        """
         CREATE TABLE IF NOT EXISTS metrics_summary (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             session_id INTEGER NOT NULL,
@@ -138,6 +174,10 @@ def default_config() -> dict:
         "question_count": 5,
         "review_intervals_days": [1, 3, 7, 14, 30],
         "difficulty": "adaptive",
+        "dialog_enabled": False,
+        "dialog_max_turns": 3,
+        "dialog_min_improvement": 0.25,
+        "dialog_tone": "supportive",
     }
 
 
