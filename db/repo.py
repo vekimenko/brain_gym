@@ -6,7 +6,7 @@ from difflib import SequenceMatcher
 from typing import Any
 
 from app.config import get_db_path
-from services.review_service import aggregate_missed_points
+from services.review_service import aggregate_missed_points, spaced_practice_enabled
 from services.scheduler import next_review_at, is_due, priority_for_schedule
 
 
@@ -139,9 +139,17 @@ class Repo:
         )
         conn.commit()
         missed_points = grade.get("missed_points", []) or []
-        session_row = conn.execute("SELECT session_id FROM questions WHERE id = ?", (question_id,)).fetchone()
+        session_row = conn.execute(
+            "SELECT q.session_id, s.config_json FROM questions q JOIN sessions s ON s.id = q.session_id WHERE q.id = ?",
+            (question_id,),
+        ).fetchone()
         if session_row:
-            self.sync_review_queue(session_row["session_id"], question_id, missed_points, float(grade.get("overall_score", 0) or 0))
+            try:
+                config = json.loads(session_row["config_json"] or "{}")
+            except (json.JSONDecodeError, TypeError):
+                config = {}
+            if spaced_practice_enabled(config):
+                self.sync_review_queue(session_row["session_id"], question_id, missed_points, float(grade.get("overall_score", 0) or 0))
         conn.close()
 
     def sync_review_queue(self, session_id: int, question_id: int, missed_points: list[str], overall_score: float) -> None:

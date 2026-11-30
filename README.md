@@ -87,7 +87,7 @@ uv run python brain_gym_app.py --mode review --session-id 12
 uv run python brain_gym_app.py --mode review --due-only
 ```
 
-Due-only review uses the 1, 3, 7, 14, and 30-day spaced-repetition intervals.
+Due-only review uses the 1, 3, 7, 14, and 30-day spaced-repetition intervals. Spaced-practice queue updates are disabled by default; enable them per session with `--spaced-practice`, the browser setting, or `SPACED_PRACTICE_ENABLED=true`.
 
 ### Web UI (React + FastAPI)
 The project includes a modern React browser UI built on FastAPI and SQLite. The production React bundle is served directly by Uvicorn:

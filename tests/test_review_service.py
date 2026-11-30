@@ -4,7 +4,7 @@ import unittest
 from unittest.mock import patch
 
 from db.repo import Repo
-from services.review_service import aggregate_missed_points, normalize_missed_points
+from services.review_service import aggregate_missed_points, normalize_missed_points, spaced_practice_enabled
 from services.scheduler import next_review_at, is_due, REVIEW_INTERVAL_DAYS
 from ui.services.ui_session_service import get_session_summary
 
@@ -15,6 +15,11 @@ class MixedModeTests(unittest.TestCase):
         args = build_parser().parse_args(["--mode", "mixed", "--text", "Article", "--practice-mode", "offline"])
         self.assertEqual(args.mode, "mixed")
         self.assertEqual(args.practice_mode, "offline")
+
+    def test_spaced_practice_disabled_by_default(self):
+        self.assertFalse(spaced_practice_enabled())
+        self.assertFalse(spaced_practice_enabled({"spaced_practice_enabled": False}))
+        self.assertTrue(spaced_practice_enabled({"spaced_practice_enabled": True}))
 
 
 class ReviewServiceTests(unittest.TestCase):
@@ -60,7 +65,7 @@ class ReviewQueueRepoTests(unittest.TestCase):
             CREATE TABLE grades (id INTEGER PRIMARY KEY AUTOINCREMENT, question_id INTEGER, attempt_id INTEGER, correctness REAL, completeness REAL, clarity REAL, evidence_use REAL, overall_score REAL, missed_points TEXT, feedback TEXT, hint TEXT, created_at TEXT);
             CREATE TABLE review_queue (id INTEGER PRIMARY KEY AUTOINCREMENT, session_id INTEGER, question_id INTEGER, concept_key TEXT, priority_score REAL, due_at TEXT, last_reviewed_at TEXT, review_count INTEGER, mastery_score REAL, status TEXT, created_at TEXT);
         """)
-        conn.execute("INSERT INTO sessions VALUES (1, 'offline', 'text', NULL, 'Article', 'Test', 'active', '2026-01-01', '2026-01-01', '{}')")
+        conn.execute("INSERT INTO sessions VALUES (1, 'offline', 'text', NULL, 'Article', 'Test', 'active', '2026-01-01', '2026-01-01', '{\"spaced_practice_enabled\": true}')")
         conn.execute("INSERT INTO questions VALUES (1, 1, 1, 'recall', 'Question?', 'Answer', '[]', '', 'pending', '2026-01-01', '2026-01-01')")
         conn.commit()
         conn.close()

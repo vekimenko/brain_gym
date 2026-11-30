@@ -40,6 +40,7 @@ def run_mixed_mode(args: Any, repo: Repo | None = None) -> None:
         config={
             "questions": count,
             "offline_grading": bool(getattr(args, "offline_grading", False)),
+            "spaced_practice_enabled": bool(getattr(args, "spaced_practice", False)),
         },
     )
 

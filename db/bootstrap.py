@@ -175,6 +175,7 @@ def default_config() -> dict:
         "max_retries": 2,
         "question_count": 5,
         "review_intervals_days": [1, 3, 7, 14, 30],
+        "spaced_practice_enabled": False,
         "difficulty": "adaptive",
         "dialog_enabled": False,
         "dialog_max_turns": 3,

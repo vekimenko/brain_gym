@@ -38,6 +38,7 @@ def create_session_from_form(repo: Repo, form: dict[str, Any], offline_grading: 
             "questions": form.get("questions", 5),
             "offline_grading": offline_grading,
             "practice_mode": practice_mode,
+            "spaced_practice_enabled": bool(form.get("spaced_practice", False)),
             "dialog_enabled": bool(form.get("dialog", False)),
             "dialog_max_turns": max(1, int(form.get("dialog_max_turns", 3) or 3)),
             "dialog_min_improvement": float(form.get("dialog_min_improvement", 0.25) or 0.25),

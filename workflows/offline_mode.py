@@ -64,7 +64,7 @@ def run_offline_mode(args: Any, repo: Repo | None = None) -> None:
             source_value=source_value,
             article_text=article,
             title=title,
-            config={"questions": getattr(args, "questions", 10), "rounds": getattr(args, "rounds", 3), "offline_grading": offline_grading},
+            config={"questions": getattr(args, "questions", 10), "rounds": getattr(args, "rounds", 3), "offline_grading": offline_grading, "spaced_practice_enabled": bool(getattr(args, "spaced_practice", False))},
         )
         print(f"Offline session started (session_id={session_id}). You can resume it later with --session-id {session_id}.")
 

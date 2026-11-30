@@ -27,6 +27,7 @@ def run_live_mode(args: Any, repo: Repo | None = None) -> None:
         config={
             "target_score": getattr(args, "target_score", 4.5),
             "max_retries": getattr(args, "max_retries", 2),
+            "spaced_practice_enabled": bool(getattr(args, "spaced_practice", False)),
             "dialog_enabled": bool(getattr(args, "dialog", False)),
             "dialog_max_turns": getattr(args, "dialog_max_turns", 3),
             "dialog_min_improvement": getattr(args, "dialog_min_improvement", 0.25),

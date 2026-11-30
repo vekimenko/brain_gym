@@ -28,5 +28,6 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--model", help="Generation model override")
     parser.add_argument("--grade-model", help="Grading model override")
     parser.add_argument("--due-only", action="store_true", help="In review mode, include only weak points whose next review date is due")
+    parser.add_argument("--spaced-practice", action="store_true", help="Enable spaced-practice review queue updates for this session")
     parser.add_argument("--practice-mode", choices=["live", "offline"], help="Choose mixed-mode practice behavior without an interactive prompt")
     return parser

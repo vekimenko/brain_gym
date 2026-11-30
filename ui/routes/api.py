@@ -23,6 +23,7 @@ class CreateSessionRequest(BaseModel):
     offline_grading: bool = False
     mode: str = Field(default="offline", pattern="^(live|offline|mixed|review)$")
     practice_mode: str = Field(default="offline", pattern="^(live|offline)$")
+    spaced_practice: bool = False
     dialog: bool = False
     dialog_max_turns: int = 3
     dialog_min_improvement: float = 0.25
