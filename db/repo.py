@@ -2,6 +2,7 @@
 
 import json
 import sqlite3
+from difflib import SequenceMatcher
 from typing import Any
 
 from app.config import get_db_path
@@ -33,15 +34,21 @@ class Repo:
         conn.close()
         return session_id
 
-    def add_question(self, session_id: int, question_index: int, level: str, question_text: str, ideal_answer: str | None = None, source_context: str | None = None, key_points: list[str] | None = None) -> int:
+    def add_question(self, session_id: int, question_index: int, level: str, question_text: str, ideal_answer: str | None = None, source_context: str | None = None, key_points: list[str] | None = None, source_question_id: int | None = None) -> int:
         conn = self.connect()
         now = __import__("time").strftime("%Y-%m-%d %H:%M:%S")
+
+        if source_question_id is None:
+            session = conn.execute("SELECT mode, source_type, source_value FROM sessions WHERE id = ?", (session_id,)).fetchone()
+            if session and session["mode"] == "review":
+                source_question_id = self._find_source_question_id(conn, session_id, question_text)
+
         row = conn.execute(
             """
-            INSERT INTO questions (session_id, question_index, level, question_text, ideal_answer, key_points, source_context, status, created_at, updated_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?)
+            INSERT INTO questions (session_id, question_index, level, question_text, ideal_answer, key_points, source_context, source_question_id, status, created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?)
             """,
-            (session_id, question_index, level, question_text, ideal_answer or "", json.dumps(key_points or [], ensure_ascii=False), source_context or "", now, now),
+            (session_id, question_index, level, question_text, ideal_answer or "", json.dumps(key_points or [], ensure_ascii=False), source_context or "", source_question_id, now, now),
         )
         conn.commit()
         qid = row.lastrowid
@@ -82,7 +89,22 @@ class Repo:
         conn = self.connect()
         now = __import__("time").strftime("%Y-%m-%d %H:%M:%S")
         if attempt_no is None:
-            row_attempt = conn.execute("SELECT COALESCE(MAX(attempt_no), 0) AS max_attempt FROM attempts WHERE question_id = ?", (question_id,)).fetchone()
+            question_ids = {question_id}
+            question_columns = {row["name"] for row in conn.execute("PRAGMA table_info(questions)").fetchall()}
+            source_select = ", source_question_id" if "source_question_id" in question_columns else ""
+            question = conn.execute(f"SELECT session_id, question_text{source_select} FROM questions WHERE id = ?", (question_id,)).fetchone()
+            if question:
+                if "source_question_id" in question.keys() and question["source_question_id"]:
+                    question_ids.add(int(question["source_question_id"]))
+                session = conn.execute("SELECT mode FROM sessions WHERE id = ?", (int(question["session_id"]),)).fetchone()
+                if session and session["mode"] == "review":
+                    for matched_id in self._find_source_question_ids(conn, int(question["session_id"]), str(question["question_text"] or "")):
+                        question_ids.add(matched_id)
+            placeholders = ",".join("?" for _ in question_ids)
+            row_attempt = conn.execute(
+                f"SELECT COALESCE(MAX(attempt_no), 0) AS max_attempt FROM attempts WHERE question_id IN ({placeholders})",
+                tuple(question_ids),
+            ).fetchone()
             attempt_no = int(row_attempt["max_attempt"] or 0) + 1
         row = conn.execute(
             "INSERT INTO attempts (question_id, attempt_no, answer_text, status, created_at) VALUES (?, ?, ?, 'answered', ?)",
@@ -286,19 +308,84 @@ class Repo:
         due_rows = [row for row in rows if is_due(row["due_at"])]
         return due_rows[:limit]
 
+    def _find_source_question_id(self, conn: sqlite3.Connection, review_session_id: int, question_text: str) -> int | None:
+        review = conn.execute("SELECT source_type, source_value FROM sessions WHERE id = ?", (review_session_id,)).fetchone()
+        if not review:
+            return None
+
+        candidates = conn.execute(
+            """
+            SELECT q.id, q.question_text
+            FROM questions q
+            JOIN sessions s ON s.id = q.session_id
+            WHERE s.id != ? AND s.source_type = ?
+              AND ((? <> '' AND s.source_value = ?) OR s.article_text = (SELECT article_text FROM sessions WHERE id = ?))
+            """,
+            (review_session_id, review["source_type"], review["source_value"] or "", review["source_value"] or "", review_session_id),
+        ).fetchall()
+
+        best_id = None
+        best_score = 0.0
+        target = question_text.casefold()
+        for candidate in candidates:
+            score = SequenceMatcher(None, target, str(candidate["question_text"] or "").casefold()).ratio()
+            if score > best_score:
+                best_score = score
+                best_id = int(candidate["id"])
+        return best_id if best_score >= 0.55 else None
+
+    def _find_source_question_ids(self, conn: sqlite3.Connection, review_session_id: int, question_text: str) -> list[int]:
+        review = conn.execute("SELECT source_type, source_value FROM sessions WHERE id = ?", (review_session_id,)).fetchone()
+        if not review:
+            return []
+        candidates = conn.execute(
+            """
+            SELECT q.id, q.question_text
+            FROM questions q
+            JOIN sessions s ON s.id = q.session_id
+            WHERE s.id != ? AND s.source_type = ?
+              AND ((? <> '' AND s.source_value = ?) OR s.article_text = (SELECT article_text FROM sessions WHERE id = ?))
+            """,
+            (review_session_id, review["source_type"], review["source_value"] or "", review["source_value"] or "", review_session_id),
+        ).fetchall()
+        target = question_text.casefold()
+        matches = []
+        for candidate in candidates:
+            score = SequenceMatcher(None, target, str(candidate["question_text"] or "").casefold()).ratio()
+            if score >= 0.55:
+                matches.append((score, int(candidate["id"])))
+        return [question_id for _, question_id in sorted(matches, key=lambda item: item[0], reverse=True)]
+
     def get_attempt_history(self, question_id: int):
         conn = self.connect()
+        question = conn.execute("SELECT * FROM questions WHERE id = ?", (question_id,)).fetchone()
+        question_ids = {question_id}
+
+        if question:
+            source_id = question["source_question_id"] if "source_question_id" in question.keys() else None
+            if source_id:
+                question_ids.add(int(source_id))
+
+            session = conn.execute("SELECT * FROM sessions WHERE id = ?", (question["session_id"] ,)).fetchone()
+            if session and session["mode"] == "review":
+                for matched_id in self._find_source_question_ids(conn, int(question["session_id"]), str(question["question_text"] or "")):
+                    question_ids.add(matched_id)
+
+        placeholders = ",".join("?" for _ in question_ids)
         rows = conn.execute(
             """
             SELECT a.id AS attempt_id, a.attempt_no, a.answer_text, a.created_at,
                    g.correctness, g.completeness, g.clarity, g.evidence_use,
-                   g.overall_score, g.missed_points, g.feedback, g.hint, g.created_at AS grade_created_at
+                   g.overall_score, g.missed_points, g.feedback, g.hint,
+                   g.created_at AS grade_created_at, q.session_id AS source_session_id,
+                   q.question_text AS source_question_text
             FROM attempts a
+            JOIN questions q ON q.id = a.question_id
             LEFT JOIN grades g ON g.attempt_id = a.id
-            WHERE a.question_id = ?
-            ORDER BY a.attempt_no DESC, a.id DESC
-            """,
-            (question_id,),
+            WHERE a.question_id IN (%s)
+            ORDER BY a.created_at DESC, a.id DESC
+            """ % placeholders,
+            tuple(question_ids),
         ).fetchall()
         conn.close()
         return rows

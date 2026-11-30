@@ -48,6 +48,8 @@ def ensure_db() -> None:
     columns = conn.execute("PRAGMA table_info(questions)").fetchall()
     if not any(column[1] == "key_points" for column in columns):
         conn.execute("ALTER TABLE questions ADD COLUMN key_points TEXT")
+    if not any(column[1] == "source_question_id" for column in columns):
+        conn.execute("ALTER TABLE questions ADD COLUMN source_question_id INTEGER")
     conn.execute(
         """
         CREATE TABLE IF NOT EXISTS attempts (

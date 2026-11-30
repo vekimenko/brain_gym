@@ -376,7 +376,7 @@ async def api_create_due_review(payload: CreateDueReviewRequest):
         source_value=source_session["source_value"],
         article_text=source_session["article_text"],
         title=f"Due review: {source_session['title'] or 'session'}",
-        config={"weak_points": weak_points, "offline_grading": payload.offline_grading},
+        config={"source_session_id": int(source_session["id"]), "weak_points": weak_points, "offline_grading": payload.offline_grading},
     )
     for index, question in enumerate(batch, start=1):
         repo.add_question(
