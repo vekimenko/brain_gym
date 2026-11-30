@@ -35,6 +35,24 @@ class WebInterfaceTests(unittest.TestCase):
         response = self.client.get("/sessions/review/due")
         self.assertEqual(response.status_code, 200)
 
+    def test_offline_review_template_is_available_in_source(self):
+        import pathlib
+        template = pathlib.Path("ui/templates/due_reviews.html").read_text(encoding="utf-8")
+        self.assertIn("Offline (NLP, no LLM)", template)
+
+    def test_offline_session_does_not_need_llm(self):
+        from unittest.mock import patch
+        from db.repo import Repo
+        with patch("ui.services.ui_session_service.make_client", side_effect=AssertionError("LLM should not be used")):
+            with patch("ui.services.ui_session_service.choose_model_for_task", side_effect=AssertionError("LLM should not be used")):
+                from ui.services.ui_session_service import create_session_from_form
+                result = create_session_from_form(
+                    Repo(),
+                    {"mode": "offline", "text": "Photosynthesis converts light into chemical energy. It occurs in plant chloroplasts.", "questions": 2},
+                    offline_grading=True,
+                )
+        self.assertGreater(result["question_count"], 0)
+
     def test_api_answer_route_returns_grade(self):
         from db.repo import Repo
         repo = Repo()

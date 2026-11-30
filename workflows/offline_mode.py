@@ -8,6 +8,7 @@ from db.repo import Repo
 from services.article_loader import load_article_from_args
 from services.llm_client import choose_model_for_task, generate_question_bank, judge_answer, make_client, print_score_summary
 from services.offline_grader import grade_answer_local
+from services.offline_question_generator import generate_review_questions_offline
 
 
 def _extract_key_points(question: dict[str, Any]) -> list[str]:
@@ -55,8 +56,8 @@ def run_offline_mode(args: Any, repo: Repo | None = None) -> None:
         question_rows = pending_questions
     else:
         article, source_type, source_value, title = load_article_from_args(args)
-        client = make_client()
-        generate_model = choose_model_for_task("generate", args.model)
+        client = None
+        generate_model = None
         session_id = repo.create_session(
             mode="offline",
             source_type=source_type,
@@ -70,7 +71,8 @@ def run_offline_mode(args: Any, repo: Repo | None = None) -> None:
         focus: list[str] = []
         rounds = max(1, int(getattr(args, "rounds", 3) or 3))
         for round_no in range(1, rounds + 1):
-            batch = generate_question_bank(client, generate_model, article, int(getattr(args, "questions", 10) or 10), focus if focus else None)
+            count = int(getattr(args, "questions", 10) or 10)
+            batch = generate_review_questions_offline(article, count, focus)
             if not batch:
                 break
 

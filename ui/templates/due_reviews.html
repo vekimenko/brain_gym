@@ -18,7 +18,13 @@
     </ul>
     <form method="post" action="/sessions/review/create" class="form-actions">
       <label>Questions per review<input type="number" name="questions" value="5" min="1" max="20" /></label>
-      <label class="checkbox-row"><input type="checkbox" name="offline_grading" value="true" /> Use offline grading</label>
+      <label>Review mode
+        <select name="mode">
+          <option value="offline">Offline (NLP, no LLM)</option>
+          <option value="live">Live (LLM)</option>
+        </select>
+      </label>
+      <label class="checkbox-row"><input type="checkbox" name="offline_grading" value="true" checked /> Use offline grading</label>
       <button type="submit">Start due review</button>
     </form>
   {% else %}

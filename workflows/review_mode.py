@@ -7,6 +7,7 @@ from db.bootstrap import bootstrap
 from db.repo import Repo
 from services.llm_client import choose_model_for_task, generate_question_bank, judge_answer, make_client, print_score_summary
 from services.offline_grader import grade_answer_local
+from services.offline_question_generator import generate_review_questions_offline
 
 
 def _extract_key_points(question: dict[str, Any]) -> list[str]:
@@ -58,8 +59,9 @@ def run_review_mode(args: Any, repo: Repo | None = None) -> None:
         return
 
     article = str(session["article_text"])
-    client = make_client()
-    generate_model = choose_model_for_task("generate", getattr(args, "model", None))
+    offline_generation = bool(getattr(args, "offline_grading", False))
+    client = make_client() if not offline_generation else None
+    generate_model = choose_model_for_task("generate", getattr(args, "model", None)) if not offline_generation else None
     grade_model = choose_model_for_task("grade", getattr(args, "grade_model", None))
     count = max(1, int(getattr(args, "questions", 5) or 5))
 
@@ -73,7 +75,10 @@ def run_review_mode(args: Any, repo: Repo | None = None) -> None:
     )
     print(f"Review session started (session_id={review_session_id}) for: {', '.join(weak_points[:5])}")
 
-    batch = generate_question_bank(client, generate_model, article, count, weak_points)
+    if offline_generation:
+        batch = generate_review_questions_offline(article, count, weak_points)
+    else:
+        batch = generate_question_bank(client, generate_model, article, count, weak_points)
     for index, question in enumerate(batch, start=1):
         qid = repo.add_question(
             review_session_id,

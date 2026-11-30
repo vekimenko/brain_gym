@@ -7,6 +7,7 @@ from db.repo import Repo
 from ui.deps import render_template
 from ui.services.ui_session_service import create_session_from_form
 from services.llm_client import choose_model_for_task, generate_question_bank, make_client
+from services.offline_question_generator import generate_review_questions_offline
 
 router = APIRouter(prefix="/sessions", tags=["sessions"])
 
@@ -48,7 +49,7 @@ async def due_reviews(request: Request):
 
 
 @router.post("/review/create")
-async def create_due_review(request: Request, questions: int = Form(default=5), offline_grading: bool = Form(default=False)):
+async def create_due_review(request: Request, questions: int = Form(default=5), offline_grading: bool = Form(default=False), mode: str = Form(default="offline")):
     repo = Repo()
     due_items = repo.get_due_review_queue(limit=50)
     if not due_items:
@@ -59,10 +60,16 @@ async def create_due_review(request: Request, questions: int = Form(default=5), 
         raise HTTPException(status_code=404, detail="Review source session not found")
 
     weak_points = list(dict.fromkeys(str(row["concept_key"]) for row in due_items if row["concept_key"]))
+    if mode not in {"live", "offline"}:
+        raise HTTPException(status_code=422, detail="Review mode must be live or offline")
     try:
-        client = make_client()
-        model = choose_model_for_task("generate", None)
-        batch = generate_question_bank(client, model, source_session["article_text"], questions, weak_points)
+        if mode == "offline":
+            offline_grading = True
+            batch = generate_review_questions_offline(source_session["article_text"], questions, weak_points)
+        else:
+            client = make_client()
+            model = choose_model_for_task("generate", None)
+            batch = generate_question_bank(client, model, source_session["article_text"], questions, weak_points)
     except Exception as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
@@ -72,7 +79,7 @@ async def create_due_review(request: Request, questions: int = Form(default=5), 
         source_value=source_session["source_value"],
         article_text=source_session["article_text"],
         title=f"Due review: {source_session['title'] or 'session'}",
-        config={"source_session_id": int(source_session["id"]), "weak_points": weak_points, "offline_grading": offline_grading},
+        config={"source_session_id": int(source_session["id"]), "weak_points": weak_points, "offline_grading": offline_grading, "offline_generation": mode == "offline", "review_mode": mode},
     )
     for index, question in enumerate(batch, start=1):
         key_points = question.get("key_points") or []

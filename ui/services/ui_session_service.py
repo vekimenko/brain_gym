@@ -7,6 +7,7 @@ from db.repo import Repo
 from services.article_loader import load_article_from_args
 from services.llm_client import choose_model_for_task, generate_question_bank, judge_answer, make_client
 from services.offline_grader import grade_answer_local
+from services.offline_question_generator import generate_review_questions_offline
 
 
 def _form_args_to_obj(form: dict[str, Any]):
@@ -22,8 +23,11 @@ def create_session_from_form(repo: Repo, form: dict[str, Any], offline_grading: 
         raise ValueError("Mixed practice mode must be live or offline")
 
     article, source_type, source_value, title = load_article_from_args(_form_args_to_obj(form))
-    client = make_client()
-    generate_model = choose_model_for_task("generate", form.get("model"))
+    client = None
+    generate_model = None
+    if mode != "offline":
+        client = make_client()
+        generate_model = choose_model_for_task("generate", form.get("model"))
     session_id = repo.create_session(
         mode=mode,
         source_type=source_type,
@@ -44,7 +48,11 @@ def create_session_from_form(repo: Repo, form: dict[str, Any], offline_grading: 
             "multi_persona_max_turns": max(1, int(form.get("persona_max_turns", 3) or 3)),
         },
     )
-    batch = generate_question_bank(client, generate_model, article, int(form.get("questions", 5) or 5), [])
+    count = int(form.get("questions", 5) or 5)
+    if mode == "offline":
+        batch = generate_review_questions_offline(article, count, [])
+    else:
+        batch = generate_question_bank(client, generate_model, article, count, [])
     for index, question in enumerate(batch, start=1):
         repo.add_question(
             session_id,
