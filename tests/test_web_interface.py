@@ -35,10 +35,12 @@ class WebInterfaceTests(unittest.TestCase):
         response = self.client.get("/sessions/review/due")
         self.assertEqual(response.status_code, 200)
 
-    def test_offline_review_template_is_available_in_source(self):
+    def test_due_review_template_has_explicit_mode_buttons(self):
         import pathlib
         template = pathlib.Path("ui/templates/due_reviews.html").read_text(encoding="utf-8")
-        self.assertIn("Offline (NLP, no LLM)", template)
+        self.assertIn("Start offline review", template)
+        self.assertIn("Start online review", template)
+        self.assertNotIn("<select name=\"mode\">", template)
 
     def test_offline_session_does_not_need_llm(self):
         from unittest.mock import patch
@@ -95,6 +97,24 @@ class WebInterfaceTests(unittest.TestCase):
     def test_api_rejects_invalid_mode(self):
         response = self.client.post("/api/sessions", json={"mode": "invalid", "text": "Article"})
         self.assertEqual(response.status_code, 422)
+
+    def test_close_in_progress_session(self):
+        from db.repo import Repo
+        repo = Repo()
+        session_id = repo.create_session(
+            mode="offline",
+            source_type="text",
+            source_value="test",
+            article_text="The sky appears blue.",
+            title="Close test",
+        )
+        response = self.client.post(f"/api/sessions/{session_id}/close")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["status"], "closed")
+        self.assertEqual(repo.get_session_by_id(session_id)["status"], "closed")
+
+        blocked = self.client.get(f"/api/sessions/{session_id}/summary")
+        self.assertEqual(blocked.status_code, 200)
 
     def test_api_session_list(self):
         response = self.client.get("/api/sessions")

@@ -100,7 +100,7 @@ async def resume_sessions(request: Request):
         first_pending = repo.get_first_pending_question(row["id"])
         total_questions = len(repo.list_session_questions(row["id"]))
         answered = sum(1 for q in repo.list_session_questions(row["id"]) if q["status"] == "answered")
-        status = "complete" if total_questions and answered == total_questions else "in_progress"
+        status = "closed" if row["status"] == "closed" else ("complete" if total_questions and answered == total_questions else "in_progress")
         sessions.append(
             {
                 "id": row["id"],

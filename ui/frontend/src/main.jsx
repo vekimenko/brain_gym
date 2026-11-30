@@ -1,7 +1,7 @@
 import React, { StrictMode, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Link, NavLink, Route, Routes, useNavigate, useParams } from 'react-router-dom'
-import { Activity, ArrowLeft, ArrowRight, Brain, Check, Clock3, Layers3, Play, Plus, RotateCcw, Sparkles, Target, Trophy } from 'lucide-react'
+import { Activity, ArrowLeft, ArrowRight, Brain, Check, Clock3, Layers3, Play, Plus, RotateCcw, Sparkles, Target, Trophy, X } from 'lucide-react'
 import './styles.css'
 
 const api = async (path, options = {}) => {
@@ -51,17 +51,18 @@ function Dashboard() {
   const [due, setDue] = useState([])
   useEffect(() => { api('/sessions/resume').then(d => setSessions(d.sessions)).catch(() => {}); api('/review/due').then(d => setDue(d.due_items)).catch(() => {}) }, [])
   const completed = sessions.filter(s => s.status === 'complete').length
+  const active = sessions.filter(s => s.status === 'in_progress').length
   return <>
     <PageHeader eyebrow="Learning dashboard" title="Good to see you again" action={<Link className="primary-button" to="/sessions/new"><Plus size={18}/> New session</Link>} />
     <section className="metric-grid">
-      <MetricCard icon={<Layers3/>} label="Active sessions" value={sessions.length - completed}/>
+      <MetricCard icon={<Layers3/>} label="Active sessions" value={active}/>
       <MetricCard icon={<Check/>} label="Completed" value={completed}/>
       <MetricCard icon={<Clock3/>} label="Due for review" value={due.length}/>
     </section>
     <div className="dashboard-grid">
       <section className="card recent-card">
         <div className="card-heading"><div><p className="eyebrow">Continue learning</p><h2>Recent sessions</h2></div><Link to="/sessions">View all <ArrowRight size={15}/></Link></div>
-        {sessions.length ? <div className="session-list">{sessions.slice(0,4).map(session => <SessionRow key={session.id} session={session}/>)}</div> : <EmptyState title="No sessions yet" text="Create your first reading session."/>}
+        {sessions.length ? <div className="session-list">{sessions.slice(0,4).map(session => <SessionRow key={session.id} session={session} onClosed={id => setSessions(previous => previous.map(item => item.id === id ? {...item, status: 'closed'} : item))}/>)}</div> : <EmptyState title="No sessions yet" text="Create your first reading session."/>}
       </section>
       <section className="card practice-card">
         <span className="glow-icon"><Sparkles/></span><p className="eyebrow">Spaced practice</p><h2>Keep the momentum</h2><p>{due.length ? `${due.length} concepts are ready for another pass.` : 'No reviews are due right now.'}</p><Link className="secondary-button" to="/review">Review due items <ArrowRight size={16}/></Link>
@@ -78,9 +79,20 @@ function EmptyState({ title, text }) {
   return <div className="empty-state"><span><Brain/></span><h3>{title}</h3><p>{text}</p></div>
 }
 
-function SessionRow({ session }) {
-  const destination = session.continue_question_id ? `/sessions/${session.id}/questions/${session.continue_question_id}` : `/sessions/${session.id}/summary`
-  return <Link className="session-row" to={destination}><span className="session-letter">{session.title?.charAt(0)?.toUpper? session.title.charAt(0).toUpperCase() : 'B'}</span><div className="session-info"><strong>{session.title}</strong><span>{session.mode} · {session.answered_count} answered</span></div><span className={`status-pill ${session.status}`}>{session.status.replace('_',' ')}</span><ArrowRight className="row-arrow" size={17}/></Link>
+function SessionRow({ session, onClosed }) {
+  const destination = session.status === 'closed' ? `/sessions/${session.id}/summary` : (session.continue_question_id ? `/sessions/${session.id}/questions/${session.continue_question_id}` : `/sessions/${session.id}/summary`)
+  const closeSession = async event => {
+    event.preventDefault()
+    event.stopPropagation()
+    if (!window.confirm(`Close session ${session.id}?`)) return
+    try {
+      await api(`/sessions/${session.id}/close`, { method: 'POST', body: '{}' })
+      onClosed?.(session.id)
+    } catch (err) {
+      window.alert(err.message)
+    }
+  }
+  return <div className="session-row-wrap"><Link className="session-row" to={destination}><span className="session-letter">{session.title?.charAt(0)?.toUpperCase?.() || 'B'}</span><div className="session-info"><strong>{session.title}</strong><span>{session.mode} · {session.answered_count} answered</span></div><span className={`status-pill ${session.status}`}>{session.status.replace('_',' ')}</span><ArrowRight className="row-arrow" size={17}/></Link>{session.status === 'in_progress' && <button type="button" className="close-session-button" title="Close session" onClick={closeSession}><X size={15}/> Close</button>}</div>
 }
 
 function NewSession() {
@@ -132,7 +144,7 @@ function NewSession() {
 function Sessions() {
   const [sessions, setSessions] = useState([])
   useEffect(() => { api('/sessions/resume').then(d => setSessions(d.sessions)).catch(() => {}) }, [])
-  return <><PageHeader eyebrow="Learning history" title="My sessions" action={<Link className="primary-button" to="/sessions/new"><Plus size={18}/> New session</Link>} /><section className="card"><div className="session-list">{sessions.length ? sessions.map(session => <SessionRow key={session.id} session={session}/>) : <EmptyState title="Nothing here yet" text="New sessions will appear here."/>}</div></section></>
+  return <><PageHeader eyebrow="Learning history" title="My sessions" action={<Link className="primary-button" to="/sessions/new"><Plus size={18}/> New session</Link>} /><section className="card"><div className="session-list">{sessions.length ? sessions.map(session => <SessionRow key={session.id} session={session} onClosed={id => setSessions(previous => previous.map(item => item.id === id ? {...item, status: 'closed'} : item))}/>) : <EmptyState title="Nothing here yet" text="New sessions will appear here."/>}</div></section></>
 }
 
 function Question() {
@@ -180,10 +192,10 @@ function CoachCard({ result, turns = [], onSkip, onDiscuss, onPersonas, busy }) 
 }
 
 function DueReviews() {
-  const [due, setDue] = useState([]); const [mode,setMode]=useState('offline'); const [busy, setBusy] = useState(false); const [error,setError]=useState(''); const navigate=useNavigate()
+  const [due, setDue] = useState([]); const [busyMode, setBusyMode] = useState(''); const [error,setError]=useState(''); const navigate=useNavigate()
   useEffect(() => { api('/review/due').then(d=>setDue(d.due_items)).catch(err=>setError(err.message)) }, [])
-  const start = async () => { setBusy(true); setError(''); try { const result=await api('/review/due',{method:'POST',body:JSON.stringify({questions:5,offline_grading:mode==='offline',mode})}); navigate(`/sessions/${result.session_id}/questions/${result.first_question_id}`) } catch(err){setError(err.message)} finally{setBusy(false)} }
-  return <><PageHeader eyebrow="Retention plan" title="Due reviews" action={<button className="primary-button" disabled={busy||!due.length} onClick={start}><Target size={17}/>{busy?'Preparing…':'Start review'}</button>} /><section className="card due-card">{error&&<div className="error-message">{error}</div>}<div className="due-summary"><span className="glow-icon"><Target/></span><div><p>Ready for practice</p><strong>{due.length} concepts</strong></div></div><label>Review mode<select name="mode" value={mode} onChange={event=>setMode(event.target.value)}><option value="offline">Offline — NLP, no LLM</option><option value="live">Live — LLM</option></select></label>{due.length?<div className="due-list">{due.map(item=><article key={item.id}><span className="due-dot"/><div><strong>{item.concept_key}</strong><small>Reviewed {item.review_count} times · {Math.round((item.mastery_score||0)*100)}% mastery</small></div><span class="pill">Due</span></article>)}</div>:<EmptyState title="All caught up" text="No weak points are currently due."/>}</section></>
+  const start = async (mode) => { setBusyMode(mode); setError(''); try { const result=await api('/review/due',{method:'POST',body:JSON.stringify({questions:5,offline_grading:mode==='offline',mode})}); navigate(`/sessions/${result.session_id}/questions/${result.first_question_id}`) } catch(err){setError(err.message)} finally{setBusyMode('')} }
+  return <><PageHeader eyebrow="Retention plan" title="Due reviews" action={<div className="review-actions"><button className="secondary-button" disabled={busyMode||!due.length} onClick={()=>start('offline')}><Target size={17}/>{busyMode==='offline'?'Preparing…':'Start offline review'}</button><button className="primary-button" disabled={busyMode||!due.length} onClick={()=>start('live')}><Target size={17}/>{busyMode==='live'?'Preparing…':'Start online review'}</button></div>} /><section className="card due-card">{error&&<div className="error-message">{error}</div>}<div className="due-summary"><span className="glow-icon"><Target/></span><div><p>Ready for practice</p><strong>{due.length} concepts</strong></div></div>{due.length?<div className="due-list">{due.map(item=><article key={item.id}><span className="due-dot"/><div><strong>{item.concept_key}</strong><small>Reviewed {item.review_count} times · {Math.round((item.mastery_score||0)*100)}% mastery</small></div><span className="pill">Due</span></article>)}</div>:<EmptyState title="All caught up" text="No weak points are currently due."/>}</section></>
 }
 
 function Summary() {

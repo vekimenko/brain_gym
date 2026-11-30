@@ -14,6 +14,15 @@ from ui.services.ui_session_service import answer_question, create_session_from_
 router = APIRouter(prefix="/api", tags=["api"])
 
 
+def require_mutable_session(repo: Repo, session_id: int):
+    session = repo.get_session_by_id(session_id)
+    if session is None:
+        raise HTTPException(status_code=404, detail="Session not found")
+    if session["status"] == "closed":
+        raise HTTPException(status_code=409, detail="Session is closed")
+    return session
+
+
 class CreateSessionRequest(BaseModel):
     url: str | None = None
     youtube: str | None = None
@@ -51,6 +60,15 @@ async def list_api_sessions():
     rows = conn.execute("SELECT id, mode, title, status, source_type, created_at, updated_at FROM sessions ORDER BY id DESC LIMIT 50").fetchall()
     conn.close()
     return {"sessions": [dict(row) for row in rows]}
+
+
+@router.post("/sessions/{session_id}/close")
+async def close_api_session(session_id: int):
+    repo = Repo()
+    if repo.get_session_by_id(session_id) is None:
+        raise HTTPException(status_code=404, detail="Session not found")
+    repo.close_session(session_id)
+    return {"status": "closed", "session_id": session_id}
 
 
 @router.get("/sessions/{session_id}/summary")
@@ -102,6 +120,8 @@ async def api_answer(session_id: int, question_id: int, payload: AnswerRequest):
     question = repo.get_question_by_id(question_id)
     if session is None:
         raise HTTPException(status_code=404, detail="Session not found")
+    if session["status"] == "closed":
+        raise HTTPException(status_code=409, detail="Session is closed")
     if question is None or question["session_id"] != session_id:
         raise HTTPException(status_code=404, detail="Question not found")
 
@@ -196,10 +216,8 @@ async def api_answer(session_id: int, question_id: int, payload: AnswerRequest):
 @router.post("/sessions/{session_id}/questions/{question_id}/dialog/skip")
 async def api_skip_dialog(session_id: int, question_id: int):
     repo = Repo()
-    session = repo.get_session_by_id(session_id)
+    require_mutable_session(repo, session_id)
     question = repo.get_question_by_id(question_id)
-    if session is None:
-        raise HTTPException(status_code=404, detail="Session not found")
     if question is None or question["session_id"] != session_id:
         raise HTTPException(status_code=404, detail="Question not found")
 
@@ -224,7 +242,7 @@ async def api_skip_dialog(session_id: int, question_id: int):
 @router.post("/sessions/{session_id}/questions/{question_id}/dialog/discuss")
 async def api_deep_discussion(session_id: int, question_id: int, payload: DiscussionRequest):
     repo = Repo()
-    session = repo.get_session_by_id(session_id)
+    session = require_mutable_session(repo, session_id)
     question = repo.get_question_by_id(question_id)
     if session is None:
         raise HTTPException(status_code=404, detail="Session not found")
@@ -269,7 +287,7 @@ async def api_deep_discussion(session_id: int, question_id: int, payload: Discus
 @router.post("/sessions/{session_id}/questions/{question_id}/dialog/personas")
 async def api_multi_persona_discussion(session_id: int, question_id: int, payload: PersonaRequest):
     repo = Repo()
-    session = repo.get_session_by_id(session_id)
+    session = require_mutable_session(repo, session_id)
     question = repo.get_question_by_id(question_id)
     if session is None:
         raise HTTPException(status_code=404, detail="Session not found")
@@ -340,10 +358,10 @@ async def api_resume_sessions():
             "title": row["title"] or row["source_type"].title(),
             "mode": row["mode"],
             "source_type": row["source_type"],
-            "status": "complete" if total and answered == total else "in_progress",
+            "status": "closed" if row["status"] == "closed" else ("complete" if total and answered == total else "in_progress"),
             "pending_count": total - answered,
             "answered_count": answered,
-            "continue_question_id": pending["id"] if pending else None,
+            "continue_question_id": (pending["id"] if pending else None) if row["status"] != "closed" else None,
         })
     return {"sessions": sessions}
 

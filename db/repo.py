@@ -442,3 +442,15 @@ class Repo:
         row = conn.execute("SELECT * FROM sessions WHERE id = ?", (session_id,)).fetchone()
         conn.close()
         return row
+
+    def close_session(self, session_id: int) -> bool:
+        conn = self.connect()
+        now = __import__("time").strftime("%Y-%m-%d %H:%M:%S")
+        row = conn.execute(
+            "UPDATE sessions SET status = 'closed', updated_at = ? WHERE id = ?",
+            (now, session_id),
+        )
+        conn.commit()
+        changed = row.rowcount > 0
+        conn.close()
+        return changed
