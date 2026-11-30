@@ -64,6 +64,20 @@ class WebInterfaceTests(unittest.TestCase):
         self.assertEqual(body["status"], "answered")
         self.assertIn("overall_score", body["grade"])
 
+    def test_mixed_mode_requires_valid_practice_mode(self):
+        from db.repo import Repo
+        from ui.services.ui_session_service import create_session_from_form
+
+        with self.assertRaisesRegex(ValueError, "Mixed practice mode"):
+            create_session_from_form(
+                Repo(),
+                {"mode": "mixed", "practice_mode": "invalid", "text": "Article"},
+            )
+
+    def test_api_rejects_invalid_mode(self):
+        response = self.client.post("/api/sessions", json={"mode": "invalid", "text": "Article"})
+        self.assertEqual(response.status_code, 422)
+
     def test_api_session_list(self):
         response = self.client.get("/api/sessions")
         self.assertEqual(response.status_code, 200)

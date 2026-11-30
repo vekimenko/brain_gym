@@ -88,7 +88,11 @@ function NewSession() {
   const [form, setForm] = useState({ url:'', youtube:'', file:'', text:'', questions:5, offline_grading:false, mode:'offline', practice_mode:'offline', dialog:false, dialog_max_turns:3, dialog_min_improvement:0.25, dialog_tone:'supportive', deep_discussion:false, multi_persona:false, persona_selection:['tutor','peer','challenger'], persona_max_turns:3 })
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const update = event => setForm({ ...form, [event.target.name]: event.target.type === 'checkbox' ? event.target.checked : event.target.value })
+  const update = event => setForm(previous => {
+    const next = { ...previous, [event.target.name]: event.target.type === 'checkbox' ? event.target.checked : event.target.value }
+    if (next.mode === 'live' || (next.mode === 'mixed' && next.practice_mode === 'live')) next.offline_grading = false
+    return next
+  })
   const submit = async event => {
     event.preventDefault(); setBusy(true); setError('')
     try {
@@ -113,9 +117,9 @@ function NewSession() {
       </section>
       <aside className="card settings-card"><p className="eyebrow">Practice setup</p><h2>Session settings</h2>
         <label>Mode<select name="mode" value={form.mode} onChange={update}><option value="offline">Offline</option><option value="live">Live</option><option value="mixed">Mixed</option></select></label>
-        {form.mode === 'mixed' && <label>Mixed practice<select name="practice_mode" value={form.practice_mode} onChange={update}><option value="offline">Offline</option><option value="live">Live</option></select></label>}
+        {form.mode === 'mixed' && <label><span>Mixed practice<small>Generate once, then continue in live or offline practice</small></span><select name="practice_mode" value={form.practice_mode} onChange={update}><option value="offline">Offline — local/NLP grading</option><option value="live">Live — LLM grading and retries</option></select></label>}
         <label>Questions per round<input type="number" name="questions" min="1" max="20" value={form.questions} onChange={update}/></label>
-        <label className="toggle-row"><span><strong>Offline grading</strong><small>Grade locally, without an API call</small></span><input type="checkbox" name="offline_grading" checked={form.offline_grading} onChange={update}/></label>
+        <label className="toggle-row"><span><strong>Offline grading</strong><small>{form.mode === 'live' || (form.mode === 'mixed' && form.practice_mode === 'live') ? 'Live practice always uses LLM grading' : 'Grade locally, without an API call'}</small></span><input type="checkbox" name="offline_grading" checked={form.offline_grading} disabled={form.mode === 'live' || (form.mode === 'mixed' && form.practice_mode === 'live')} onChange={update}/></label>
         <label className="toggle-row"><span><strong>Adaptive dialog</strong><small>Nudge weak answers and allow revisions</small></span><input type="checkbox" name="dialog" checked={form.dialog} onChange={update}/></label>
         {form.dialog && <><label>Coach turns<input type="number" name="dialog_max_turns" min="1" max="10" value={form.dialog_max_turns} onChange={update}/></label><label>Coach tone<select name="dialog_tone" value={form.dialog_tone} onChange={update}><option value="supportive">Supportive</option><option value="direct">Direct</option></select></label><label className="toggle-row"><span><strong>Deep discussion</strong><small>Continue with a source-grounded follow-up after coaching</small></span><input type="checkbox" name="deep_discussion" checked={form.deep_discussion} onChange={update}/></label><label className="toggle-row"><span><strong>Multi-persona round</strong><small>Tutor, peer, and challenger in a moderated discussion</small></span><input type="checkbox" name="multi_persona" checked={form.multi_persona} onChange={update}/></label>{form.multi_persona && <><label>Personas<select multiple name="persona_selection" value={form.persona_selection} onChange={event => setForm({...form, persona_selection:Array.from(event.target.selectedOptions, option => option.value)})}><option value="tutor">Tutor</option><option value="peer">Peer</option><option value="challenger">Challenger</option></select></label><label>Persona turns<input type="number" name="persona_max_turns" min="1" max="10" value={form.persona_max_turns} onChange={update}/></label></>}</>}
         {error && <div className="error-message">{error}</div>}<button className="primary-button full-button" disabled={busy}>{busy ? 'Preparing…' : <><Play size={17}/> Generate session</>}</button>

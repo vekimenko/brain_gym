@@ -39,9 +39,19 @@ async def answer_question_view(request: Request, session_id: int, question_id: i
     config = session["config_json"] or "{}"
     offline_grading = False
     try:
-        offline_grading = bool(json.loads(config).get("offline_grading", False))
+        session_config = json.loads(config)
     except Exception:
-        offline_grading = False
+        session_config = {}
+    offline_grading = bool(
+        session_config.get("offline_grading", False)
+        and (
+            session["mode"] == "offline"
+            or (
+                session["mode"] == "mixed"
+                and session_config.get("practice_mode", "offline") == "offline"
+            )
+        )
+    )
 
     result = answer_question(repo, question_id, answer, offline_grading=offline_grading, article=session["article_text"])
     current_grade = result.get("grade", {})

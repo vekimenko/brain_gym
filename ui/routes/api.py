@@ -5,7 +5,7 @@ from typing import Any
 import json
 
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from db.repo import Repo
 from services.dialog_service import build_discussion_prompt, build_discussion_summary, decide_dialog_action, deep_discussion_enabled, moderate_persona_round, multi_persona_enabled
@@ -21,8 +21,8 @@ class CreateSessionRequest(BaseModel):
     text: str | None = None
     questions: int = 5
     offline_grading: bool = False
-    mode: str = "offline"
-    practice_mode: str = "offline"
+    mode: str = Field(default="offline", pattern="^(live|offline|mixed|review)$")
+    practice_mode: str = Field(default="offline", pattern="^(live|offline)$")
     dialog: bool = False
     dialog_max_turns: int = 3
     dialog_min_improvement: float = 0.25
@@ -109,7 +109,16 @@ async def api_answer(session_id: int, question_id: int, payload: AnswerRequest):
         config = json.loads(session["config_json"] or "{}")
     except Exception:
         pass
-    offline_grading = bool(config.get("offline_grading", False))
+    offline_grading = bool(
+        config.get("offline_grading", False)
+        and (
+            session["mode"] == "offline"
+            or (
+                session["mode"] == "mixed"
+                and config.get("practice_mode", "offline") == "offline"
+            )
+        )
+    )
 
     dialog_enabled = bool(config.get("dialog_enabled", False))
     dialog_state = repo.get_dialog_state(session_id, question_id)

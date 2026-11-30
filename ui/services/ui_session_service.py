@@ -14,11 +14,18 @@ def _form_args_to_obj(form: dict[str, Any]):
 
 
 def create_session_from_form(repo: Repo, form: dict[str, Any], offline_grading: bool = False) -> dict[str, Any]:
+    mode = str(form.get("mode") or "offline")
+    practice_mode = str(form.get("practice_mode") or "offline")
+    if mode not in {"live", "offline", "mixed", "review"}:
+        raise ValueError("Mode must be live, offline, mixed, or review")
+    if practice_mode not in {"live", "offline"}:
+        raise ValueError("Mixed practice mode must be live or offline")
+
     article, source_type, source_value, title = load_article_from_args(_form_args_to_obj(form))
     client = make_client()
     generate_model = choose_model_for_task("generate", form.get("model"))
     session_id = repo.create_session(
-        mode=str(form.get("mode") or "offline"),
+        mode=mode,
         source_type=source_type,
         source_value=source_value,
         article_text=article,
@@ -26,7 +33,7 @@ def create_session_from_form(repo: Repo, form: dict[str, Any], offline_grading: 
         config={
             "questions": form.get("questions", 5),
             "offline_grading": offline_grading,
-            "practice_mode": form.get("practice_mode") or "offline",
+            "practice_mode": practice_mode,
             "dialog_enabled": bool(form.get("dialog", False)),
             "dialog_max_turns": max(1, int(form.get("dialog_max_turns", 3) or 3)),
             "dialog_min_improvement": float(form.get("dialog_min_improvement", 0.25) or 0.25),

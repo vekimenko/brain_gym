@@ -210,7 +210,7 @@ Planned next:
 - richer multi-persona personalization and live moderator orchestration beyond the MVP persona round
 - spaced-repetition scheduling with 1, 3, 7, 14, and 30-day intervals
 - stronger weak-point queue generation from offline misses
-- mixed-mode launch flow with live/offline practice selection
+- mixed-mode browser launch with live/offline practice selection
 - richer browser analytics and cross-session performance dashboards
 - browser due-review launch, live/offline/mixed session selection, and navigation between workflows
 - previous-answer and score history in retry, resume, repeated-round, review, and browser prompts
